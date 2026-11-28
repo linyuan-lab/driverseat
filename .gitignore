@@ -1,0 +1,36 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Packaging output
+build/
+dist/
+*.spec
+*.egg-info/
+
+# Local discussions, settings, and authentication
+tables/
+driverseat-tables/
+DriverSeat/
+.driverseat-desktop.json
+backgrounds.json
+custom_agents.json
+accounts.json
+agent-homes/
+.codex/
+.claude/
+.env
+.env.*
+
+# Runtime output and editor files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
