@@ -39,12 +39,59 @@ except ModuleNotFoundError:
     from driverseat import AGENT_PRESETS, canonical_agent, agent_override
 
 
+def model_catalog(agent, binary, env):
+    """Catalog errors never change binary detection or its version result."""
+    key = canonical_agent(agent)
+    empty = {"models": [], "models_source": "none"}
+    if key == "claude":
+        return {"models": [{"value": v, "label": v} for v in ("sonnet", "opus", "haiku")],
+                "models_source": "builtin"}
+    args = {"codex": ["debug", "models"], "agy": ["models"], "opencode": ["models"]}.get(key)
+    if args is None:
+        return empty
+    try:
+        reply = subprocess.run([binary, *args], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=15, env=env, check=False,
+                               **({"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}))
+        if reply.returncode:
+            raise ValueError((reply.stderr or reply.stdout).strip() or f"模型名单命令退出码 {reply.returncode}")
+        models = []
+        if key == "codex":
+            for item in json.loads(reply.stdout)["models"]:
+                value = item["slug"]
+                label = item.get("display_name") or value
+                efforts = [level["effort"] for level in item.get("supported_reasoning_levels", [])]
+                if not isinstance(value, str) or not value or not isinstance(label, str) or not all(isinstance(e, str) for e in efforts):
+                    raise ValueError("无效的模型名单")
+                models.append({"value": value, "label": label, "efforts": efforts})
+                if len(models) == 200:
+                    break
+        else:
+            for line in reply.stdout.splitlines():
+                if key == "agy":
+                    if "\t" not in line:
+                        continue
+                    value, label = line.split("\t", 1)
+                else:
+                    value = label = line
+                value, label = value.strip(), label.strip()
+                if value:
+                    models.append({"value": value, "label": label or value})
+                if len(models) == 200:
+                    break
+        if not models:
+            raise ValueError("助手未返回模型名单")
+        return {"models": models, "models_source": "live"}
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as exc:
+        return {**empty, "models_error": str(exc)[:200]}
+
 def detect_agent(agent, environ=None):
     env = dict(os.environ if environ is None else environ)
     preset = AGENT_PRESETS[canonical_agent(agent)]
     binary = preset["detect"]["binary"]
     result = {"agent": agent, "key": agent, "name": preset["name"], "found": False,
               "path": None, "version": "", "model": bool(preset["model"]),
+              "models": [], "models_source": "none",
               "account_switch": preset["account_switch"],
               "efforts": list(preset["efforts"]), "input": preset["input"], "images": preset["images"]}
     custom = agent_override(agent, "_CMD", env)
@@ -109,6 +156,7 @@ def detect_agent(agent, environ=None):
                 continue
             result.update(found=True, path=str(path.absolute()),
                           version=(version.stdout or version.stderr).strip()[:300])
+            result.update(model_catalog(agent, result["path"], env))
             return result
         except (OSError, subprocess.TimeoutExpired) as exc:
             errors.append(f"{candidate} 无法使用：{exc}")

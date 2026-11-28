@@ -194,7 +194,7 @@ class Backend:
         if self.proxy.strip():
             for key in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
                 env[key] = self.proxy.strip()
-            # agy（Go 客户端）经 HTTP 代理连接时需关 HTTP/2，否则握手可能失败。
+            # agy（Go 客户端）经 HTTP 代理连谷歌需关 HTTP/2，否则握手失败（公司电脑实测）。
             env.setdefault("GODEBUG", "http2client=0")
         return env
 
@@ -280,6 +280,7 @@ class Backend:
         agents = detect_agents(self.environ)
         agents.extend({"agent": a["agent"], "key": a["agent"], "name": a["name"], "found": True,
                        "path": None, "version": "自定义", "custom": True, "model": False,
+                       "models": [], "models_source": "none",
                        "efforts": [], "input": "argv", "images": "workspace", "account_switch": {"mode": "none"}}
                       for a in self._custom_agents())
         return sorted(agents, key=lambda a: not a["found"])
@@ -804,7 +805,7 @@ def main():
     try:
         import webview
     except ImportError:
-        raise SystemExit("请先安装桌面依赖：python3 -m pip install -r desktop/requirements.txt")
+        raise SystemExit("请先安装桌面依赖：python3 -m pip install -r requirements.txt")
     backend = Backend()
     ui = (Path(sys._MEIPASS) if getattr(sys, "frozen", False)
           else Path(__file__).resolve().parent) / "ui.html"

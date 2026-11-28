@@ -8,14 +8,23 @@
 
 .form{grid-template-columns:150px 150px minmax(180px,1fr) 190px auto}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.input-panel{padding:10px 28px;background:white;border-bottom:1px solid var(--line)}.input-panel summary{cursor:pointer}#backgroundChoices{display:flex;gap:15px;flex-wrap:wrap}#settings{scroll-margin-top:12px}#settings[hidden],[hidden]{display:none!important}.background-editor{max-width:850px}.background-row{display:flex;align-items:center;gap:8px;margin:8px 0}.background-row span{flex:1}#privacy{color:#93621c;font-size:13px}.actions label{margin:9px 0;font-size:15px}header .brand{gap:10px}@media(max-width:950px){.form{grid-template-columns:1fr 1fr 190px auto}.input-panel{padding:8px 20px}.brand span{display:none}}
 .seat-options{display:flex;gap:6px;margin-top:7px}.seat-options label{min-width:0;flex:1}#seatHistory{padding:6px 26px;font-size:12px;color:#536660}.custom-editor{margin:16px 0;max-width:850px}
+
+/* v1.5: shared offline presentation tokens, existing layout and IDs retained. */
+:root{--green:#17665b;--line:#dce5e1;--surface:#fff;--soft:#f3f7f5;--muted:#6b7b75;--radius:12px;--gap:16px;background:#f5f7f6;color:#263e36;font:14px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+body{max-width:1440px;margin:0 auto;padding:24px;min-height:100vh}header{padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0}.brand{margin-bottom:24px}.brand h1{font-size:25px}.brand span{margin-left:12px;font-weight:400}.brand>div{display:flex;gap:8px;align-items:center}
+.form{grid-template-columns:1fr 1fr minmax(240px,1.15fr) 185px;gap:var(--gap);align-items:start;margin-bottom:18px}.form>div:nth-child(-n+2){padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--soft);min-width:0;height:100%}.form>div:nth-child(-n+2)>label:first-child{font-weight:650;color:#294b40}.form>div:nth-child(-n+2)>small{display:block;margin-top:7px;font-size:11px;min-height:36px}.form>div:last-child{grid-column:3/5;display:flex;align-items:center;justify-content:flex-end;margin-top:-52px;gap:12px}.form .topic textarea{min-height:140px;resize:vertical}.form>label{padding-top:2px}
+label{font-size:12px;color:#52685e}input,select{height:36px;padding:5px 10px;border:1px solid #cbd8d1;border-radius:7px;margin-top:5px}textarea{padding:10px 12px;border-color:#cbd8d1;border-radius:7px;margin-top:5px}input[type=checkbox]{height:auto;margin:0}button{min-height:36px;padding:6px 14px;border-radius:7px;font-weight:550}button.small{min-height:30px}.primary{box-shadow:0 2px 4px #17665b18}select:disabled,input:disabled{background:#eaf0ec;color:#7b8c83;opacity:1}.seat-options{gap:12px;margin-top:12px}.seat-options label:first-child{flex:1.25}.seat-options small{display:block;font-size:11px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}.seat-options input{margin-top:8px}.form>div>label[id$=AccountLabel]{margin-top:12px}header>small{display:block;font-size:12px;color:var(--muted)}#detectHint{border-top:1px solid var(--line);padding-top:12px;margin-top:14px;color:var(--muted);font-size:11px;line-height:1.8}
+.input-panel{padding:14px 24px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.input-panel summary{font-size:13px;color:#52685e}.shell{height:calc(100vh - 490px);min-height:370px;grid-template-columns:215px 1fr;border:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius);overflow:hidden}aside{background:var(--soft);padding:18px 12px}.toolbar{padding:12px 20px;background:var(--surface)}#content{padding:24px;background:#f8faf9}.empty{padding:48px 20px}.speech,.conclusion{border-radius:var(--radius);box-shadow:0 2px 8px #263e3605}.round{background:var(--soft);border-color:var(--line);border-radius:var(--radius)}#settings{padding:20px 24px;border:1px solid var(--line)}.conclusion pre,.conclusion code{background:var(--soft)}
+@media(max-width:1150px){.form{grid-template-columns:1fr 1fr}.form .topic{grid-column:1;grid-row:auto}.form>div:last-child{grid-column:2;margin-top:-52px}.shell{height:450px}.brand span{display:none}}
+@media(max-width:650px){body{padding:10px}header{padding:16px}.form{grid-template-columns:1fr}.form .topic,.form>div:last-child{grid-column:1;margin-top:0}.shell{grid-template-columns:145px 1fr}.brand h1{font-size:21px}.brand>div{gap:4px}.input-panel{padding:12px 16px}}
 </style>
 </head>
 <body>
 <header>
  <div class="brand"><h1>DriverSeat <span>让两个助手，一起想清楚</span></h1><div><button id="settingsToggle" aria-expanded="false" aria-controls="settings">设置</button> <button id="redetect" class="small">重新检测</button></div></div>
  <div class="form">
-  <div><label>驾驶位<select id="driver" aria-label="驾驶位"></select></label><small>主持推进、收尾定稿，建议选更强的助手</small><div class="seat-options"><label>模型<input id="driverModel" placeholder="留空＝助手默认"></label><label id="driverEffortLabel" hidden>强度<select id="driverEffort"><option value="">默认</option></select></label></div><label id="driverAccountLabel" hidden>账号<select id="driverAccount"><option value="">默认（系统登录）</option></select></label></div>
-  <div><label>执行方<select id="worker" aria-label="执行方"></select></label><small>回应、挑刺、补角度</small><div class="seat-options"><label>模型<input id="workerModel" placeholder="留空＝助手默认"></label><label id="workerEffortLabel" hidden>强度<select id="workerEffort"><option value="">默认</option></select></label></div><label id="workerAccountLabel" hidden>账号<select id="workerAccount"><option value="">默认（系统登录）</option></select></label></div>
+  <div><label>驾驶位<select id="driver" aria-label="驾驶位"></select></label><small>主持推进、收尾定稿，建议选更强的助手</small><div class="seat-options"><label>模型<select id="driverModel"><option value="">助手默认</option></select><small id="driverModelSource"></small><input id="driverModelCustom" aria-label="自定义模型 ID" placeholder="输入模型 ID" hidden></label><label id="driverEffortLabel">强度<select id="driverEffort"><option value="">默认</option></select><small id="driverEffortHint"></small></label></div><label id="driverAccountLabel" hidden>账号<select id="driverAccount"><option value="">默认（系统登录）</option></select></label></div>
+  <div><label>执行方<select id="worker" aria-label="执行方"></select></label><small>回应、挑刺、补角度</small><div class="seat-options"><label>模型<select id="workerModel"><option value="">助手默认</option></select><small id="workerModelSource"></small><input id="workerModelCustom" aria-label="自定义模型 ID" placeholder="输入模型 ID" hidden></label><label id="workerEffortLabel">强度<select id="workerEffort"><option value="">默认</option></select><small id="workerEffortHint"></small></label></div><label id="workerAccountLabel" hidden>账号<select id="workerAccount"><option value="">默认（系统登录）</option></select></label></div>
   <label class="topic">讨论题目<textarea id="topic" rows="3" placeholder="你希望他们一起解决什么问题？（Ctrl+Enter 开始）"></textarea></label>
   <label>轮次<select id="roundMode"><option value="auto">自动（聊到一致为止）</option><option value="manual">手动上限</option></select><input id="rounds" aria-label="轮次上限" type="number" min="1" max="100" value="3" hidden></label>
   <div><div id="privacy" hidden>本场含个人背景，将发送给所选的两个助手。</div><button id="start" class="primary" disabled>开始讨论</button></div>
@@ -57,16 +66,44 @@ let accounts=[],accountAssistants=[];
 function accountNames(agent){return accounts.filter(a=>a.agent===agent).map(a=>a.name)}
 function supportsAccounts(agent){return agentCatalog.find(a=>a.agent===agent)?.account_switch?.mode==='env'}
 let agentCatalog=[], seatDrafts={driver:{},worker:{}};
-function rememberSeat(id){const key=$(id).value;if(key)seatDrafts[id][key]={model:$(id+'Model').value,effort:$(id+'Effort').value,account:$(id+'Account').value}}
-function renderSeatOptions(id){const a=agentCatalog.find(a=>a.agent===$(id).value)||{}, saved=seatDrafts[id][$(id).value]||{};$(id+'Model').value=saved.model||'';$(id+'Model').disabled=!!active||busy||a.model===false;$(id+'EffortLabel').hidden=!(a.efforts||[]).length;$(id+'Effort').innerHTML='<option value="">默认</option>'+(a.efforts||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');$(id+'Effort').value=(a.efforts||[]).includes(saved.effort)?saved.effort:'';$(id+'AccountLabel').hidden=!supportsAccounts(a.agent);const names=accountNames(a.agent);$(id+'Account').innerHTML='<option value="">默认（系统登录）</option>'+names.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');$(id+'Account').value=names.includes(saved.account)?saved.account:''}
-function seatSelections(){const result={};for(const id of ['driver','worker'])result[id]={agent:$(id).value,account:supportsAccounts($(id).value)?$(id+'Account').value:'',model:$(id+'Model').value,effort:$(id+'EffortLabel').hidden?'':$(id+'Effort').value};return result}
+const CUSTOM_MODEL='__custom__';
+function seatAgent(id){return agentCatalog.find(a=>a.agent===$(id).value)||{}}
+function rememberSeat(id){const key=$(id).value;if(key)seatDrafts[id][key]={model:$(id+'Model').value,customModel:$(id+'ModelCustom').value,effort:$(id+'Effort').value,account:$(id+'Account').value}}
+function effortState(id){
+ const a=seatAgent(id),model=(a.models||[]).find(m=>m.value===$(id+'Model').value);
+ return {embedded:['agy','antigravity'].includes(a.agent)&&!!model,efforts:model&&Array.isArray(model.efforts)?model.efforts:(a.efforts||[])};
+}
+function renderModelEffort(id, effort=$(id+'Effort').value){
+ const value=$(id+'Model').value,{embedded,efforts}=effortState(id);
+ $(id+'ModelCustom').hidden=value!==CUSTOM_MODEL;
+ $(id+'EffortLabel').hidden=false;
+ $(id+'Effort').innerHTML='<option value="">默认</option>'+efforts.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ $(id+'Effort').value=!embedded&&efforts.includes(effort)?effort:'';
+ $(id+'EffortHint').textContent=embedded?'强度已含在所选模型中':efforts.length?'':'该助手不支持强度调节';
+ $(id+'Effort').disabled=!!active||busy||embedded||!efforts.length;
+}
+function renderSeatOptions(id){
+ const a=seatAgent(id), saved=seatDrafts[id][$(id).value]||{};
+ $(id+'Model').innerHTML='<option value="">助手默认</option>'+(a.models||[]).map(m=>`<option value="${esc(m.value)}">${esc(m.label)}</option>`).join('')+`<option value="${CUSTOM_MODEL}">自定义…</option>`;
+ $(id+'Model').value=saved.model===CUSTOM_MODEL||(a.models||[]).some(m=>m.value===saved.model)?saved.model:'';
+ $(id+'ModelCustom').value=saved.customModel||'';
+ $(id+'ModelSource').textContent=a.models_source==='builtin'?'内置名单':a.models_source==='live'?'':'未能从助手获取名单，可用自定义';
+ $(id+'Model').disabled=!!active||busy||a.model===false;
+ $(id+'ModelCustom').disabled=!!active||busy||a.model===false;
+ renderModelEffort(id,saved.effort||'');
+ $(id+'AccountLabel').hidden=!supportsAccounts(a.agent);const names=accountNames(a.agent);
+ $(id+'Account').innerHTML='<option value="">默认（系统登录）</option>'+names.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+ $(id+'Account').value=names.includes(saved.account)?saved.account:'';
+}
+function seatSelections(){const result={};for(const id of ['driver','worker'])result[id]={agent:$(id).value,account:supportsAccounts($(id).value)?$(id+'Account').value:'',model:$(id+'Model').value===CUSTOM_MODEL?$(id+'ModelCustom').value:$(id+'Model').value,effort:effortState(id).embedded||!effortState(id).efforts.length?'':$(id+'Effort').value};return result}
+
 
 let backgrounds=[], backgroundId=null, materialFiles=[], mediaFiles=[], materialValid=true, materialRevision=0;
 const displayTime=x=>{const t=new Date(x);return isNaN(t)?x:t.toLocaleString('zh-CN',{hour12:false})};
 function toast(text){$('message').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('message').textContent='',3500)}
 async function invoke(name,...args){const result=await api[name](...args);if(!result.ok){const error=Error(result.error||'操作未能完成');error.detail=result.detail||'';throw error}return result}
 function showError(error){$('error').textContent=String(error.message||error);$('errorDetails').hidden=!error.detail;$('errorDetailText').textContent=error.detail||''}
-function controls(){const running=!!active;for(const id of ['driver','worker','topic','rounds','roundMode','material','addMaterials','clearMaterials','addAttachments','clearAttachments','saveSettings','root','proxy','new','driverModel','workerModel','driverEffort','workerEffort','customAgentName','customAgentCommand','addCustomAgent','driverAccount','workerAccount','accountAgent','accountName','addAccount'])$(id).disabled=running||busy;$('redetect').disabled=!api||running||busy||detecting;$('redetect').textContent=detecting?'检测中…':'重新检测';const guide=$('guideDetect');if(guide){guide.disabled=!api||running||busy||detecting;guide.textContent=detecting?'检测中…':'重新检测'}$('start').textContent=running?'停止当前讨论':busy?'正在启动…':'开始讨论';$('start').className=running?'danger':'primary';$('start').disabled=busy||(!running&&(!ready||!materialValid));$('sameAgent').hidden=!ready||$('driver').value!==$('worker').value;updateInputWarnings();for(const checkbox of $('backgroundChoices').querySelectorAll('input'))checkbox.disabled=running||busy;for(const id of ['driver','worker'])if(agentCatalog.find(a=>a.agent===$(id).value)?.model===false)$(id+'Model').disabled=true;for(const b of [...$('customAgentList').querySelectorAll('button'),...$('accountList').querySelectorAll('button')])b.disabled=running||busy}
+function controls(){const running=!!active;for(const id of ['driver','worker','topic','rounds','roundMode','material','addMaterials','clearMaterials','addAttachments','clearAttachments','saveSettings','root','proxy','new','driverModel','workerModel','driverModelCustom','workerModelCustom','driverEffort','workerEffort','customAgentName','customAgentCommand','addCustomAgent','driverAccount','workerAccount','accountAgent','accountName','addAccount'])$(id).disabled=running||busy;$('redetect').disabled=!api||running||busy||detecting;$('redetect').textContent=detecting?'检测中…':'重新检测';const guide=$('guideDetect');if(guide){guide.disabled=!api||running||busy||detecting;guide.textContent=detecting?'检测中…':'重新检测'}$('start').textContent=running?'停止当前讨论':busy?'正在启动…':'开始讨论';$('start').className=running?'danger':'primary';$('start').disabled=busy||(!running&&(!ready||!materialValid));$('sameAgent').hidden=!ready||$('driver').value!==$('worker').value;updateInputWarnings();for(const checkbox of $('backgroundChoices').querySelectorAll('input'))checkbox.disabled=running||busy;for(const id of ['driver','worker']){const {embedded,efforts}=effortState(id);$(id+'Effort').disabled=running||busy||embedded||!efforts.length;if(seatAgent(id).model===false){$(id+'Model').disabled=true;$(id+'ModelCustom').disabled=true}}for(const b of [...$('customAgentList').querySelectorAll('button'),...$('accountList').querySelectorAll('button')])b.disabled=running||busy}
 function inline(s){
  const protectedParts=[];
  const hold=html=>{const token='\u0000'+protectedParts.length+'\u0000';protectedParts.push(html);return token};
@@ -110,7 +147,7 @@ function render(){
  const sig=JSON.stringify([selected,view,data]);if(sig===signature)return;signature=sig;
  const pane=$('content'), bottom=pane.scrollHeight-pane.scrollTop-pane.clientHeight<80, oldScroll=pane.scrollTop;
  const opens=[...pane.querySelectorAll('details[open]')].map(x=>x.dataset.key);
- if(!data&&!ready){pane.innerHTML='<div class="empty"><h2>先准备一位可用助手</h2><p>请先安装至少一个受支持的助手 CLI，并在该工具内完成登录，再回到这里检测。</p><button class="primary" id="guideDetect">重新检测</button></div>';$('guideDetect').onclick=detect;controls();return}
+ if(!data&&!ready){pane.innerHTML='<div class="empty"><h2>先准备一位可用助手</h2><p>Codex CLI 是可在本机运行的编程与推理助手。<br>Antigravity CLI 是可在本机运行的智能助手。</p><p>请先安装其中至少一个，并在该工具内完成登录，再回到这里检测。</p><button class="primary" id="guideDetect">重新检测</button></div>';$('guideDetect').onclick=detect;controls();return}
  if(!data){pane.innerHTML='<div class="empty"><div class="symbol">◎</div>写下题目，开启一场有来有回的讨论。<br><small>每次发言先看摘要，原文随时展开。</small></div>';return}
  if(view==='conclusion'){
   pane.innerHTML=data.conclusion?'<div class="conclusion"><div class="exports">'+(!data.active&&!data.error&&(data.status==='已完成'||data.status==='已达轮次上限，未完全达成一致')?'<button id="splitActions">拆成行动清单</button>':'')+'<button id="copy">复制结论</button><button id="export">导出结论</button></div>'+markdown(data.conclusion)+'<div id="actions" class="actions"></div></div>':'<div class="empty"><div class="symbol">◇</div>结论还未产生<br><small>可以先在「对话过程」查看讨论进展。</small></div>';
@@ -147,7 +184,7 @@ $('start').onclick=async()=>{busy=true;controls();$('error').textContent='';try{
 $('settingsToggle').onclick=()=>{const panel=$('settings');panel.hidden=!panel.hidden;$('settingsToggle').setAttribute('aria-expanded',!panel.hidden);if(!panel.hidden)panel.scrollIntoView({block:'start',behavior:'smooth'})};
 $('roundMode').onchange=()=>{$('rounds').hidden=$('roundMode').value==='auto'};
 $('redetect').onclick=detect;
-for(const id of ['driver','worker']){$(id).onchange=()=>{renderSeatOptions(id);controls()};$(id+'Model').oninput=()=>rememberSeat(id);$(id+'Effort').onchange=()=>rememberSeat(id);$(id+'Account').onchange=()=>rememberSeat(id)}
+for(const id of ['driver','worker']){$(id).onchange=()=>{renderSeatOptions(id);controls()};$(id+'Model').onchange=()=>{renderModelEffort(id);rememberSeat(id);controls()};$(id+'ModelCustom').oninput=()=>rememberSeat(id);$(id+'Effort').onchange=()=>rememberSeat(id);$(id+'Account').onchange=()=>rememberSeat(id)}
 $('topic').onkeydown=event=>{if(event.ctrlKey&&event.key==='Enter'&&!$('start').disabled&&!active){event.preventDefault();$('start').click()}};
 $('new').onclick=()=>{selected=null;data=null;signature='';view='process';$('topic').value='';resetInputs();$('error').textContent='';render();$('topic').focus()};
 $('processTab').onclick=()=>{view='process';render()};$('conclusionTab').onclick=()=>{view='conclusion';render()};
