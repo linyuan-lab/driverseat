@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriverSeat · 双助手讨论</title>
+<style>
+:root{font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#24343c;background:#f3f5f5;--green:#146c5d;--line:#dce4e3}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 15px;color:inherit}button:hover{background:#edf4f1}button:disabled{cursor:default;opacity:.5}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#105b4e}.danger{background:#9b3f35;border-color:#9b3f35;color:white}input,select,textarea{background:white;border:1px solid #c5d2ce;border-radius:7px;padding:9px;width:100%;color:inherit}input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #479d89;outline-offset:2px}label{display:block;font-size:13px;color:#536660}h1{font-size:23px;margin:0;letter-spacing:-.5px}h2{font-size:18px}small,.muted{color:#6a7d78;font-size:13px}header{padding:22px 28px;background:white;border-bottom:1px solid var(--line)}.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand span{font-size:13px;color:#6a7d78}.form{display:grid;grid-template-columns:160px 160px minmax(200px,1fr) 85px auto;gap:12px;align-items:end}#detectHint{margin-top:10px;font-size:12px;color:#6a7d78}.shell{display:grid;grid-template-columns:250px 1fr;height:calc(100vh - 205px);min-height:390px}aside{padding:20px 14px;overflow:auto;border-right:1px solid var(--line);background:#edf2f0}.aside-title{padding:0 8px;display:flex;justify-content:space-between;align-items:center}.aside-title h2{font-size:14px;margin:0}#history button{display:block;text-align:left;width:100%;margin-top:10px;padding:12px;border-color:transparent;background:transparent}#history button:hover,#history button.selected{background:white;border-color:var(--line)}.history-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history-meta{font-size:11px;color:#6a7d78;margin-top:5px}main{display:flex;min-width:0;min-height:0;flex-direction:column}.toolbar{display:flex;align-items:center;justify-content:space-between;padding:17px 26px;border-bottom:1px solid var(--line);gap:12px}.tabs{display:flex;gap:6px}.tab{background:transparent;border-color:transparent}.tab[aria-selected=true]{color:var(--green);background:#e0eeea;font-weight:600}#status{font-size:13px;color:#6a7d78}#content{overflow:auto;flex:1;padding:25px 30px;scroll-behavior:smooth}.empty{text-align:center;padding:65px 20px;color:#758881}.empty .symbol{font-size:34px;color:#8bb4a6;margin-bottom:12px}.speech{background:white;border:1px solid var(--line);border-radius:12px;padding:18px 21px;margin-bottom:17px;max-width:900px;border-left:4px solid #599b87}.speech.worker{border-left-color:#748bc2;margin-left:30px}.speech-head{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:#61756e;margin-bottom:10px}.speech-head strong{color:#314e43}.summary{white-space:pre-wrap;overflow-wrap:anywhere}.speech details{margin-top:12px;border-top:1px solid #edf1ee;padding-top:9px}.speech summary,.round summary{cursor:pointer;color:#5c756a;font-size:13px}.raw{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.8;color:#52625e;margin-top:12px}.round{border:1px dashed #b8cbc3;border-radius:9px;padding:12px 17px;margin:0 15px 17px 45px;background:#eaf1ed}.warning{font-size:12px;color:#93621c;margin-top:7px}.notice{background:#fff2df;border-radius:8px;padding:14px;margin-bottom:14px}.thinking{color:var(--green);font-size:13px;padding:5px 8px 20px}.thinking:before{content:'●';margin-right:9px;animation:pulse 1.3s infinite}@keyframes pulse{50%{opacity:.3}}.conclusion{background:white;border:1px solid var(--line);border-radius:12px;padding:28px;max-width:960px;margin:auto;overflow-wrap:anywhere}.conclusion h1{font-size:24px}.conclusion h2{font-size:20px}.conclusion h3{font-size:17px}.conclusion pre{overflow:auto;background:#f1f5f3;padding:12px}.conclusion code{background:#edf3ef;padding:2px 4px}.conclusion table{border-collapse:collapse;width:100%;font-size:13px}.conclusion th,.conclusion td{border:1px solid var(--line);padding:8px;text-align:left}.conclusion blockquote{border-left:3px solid #b3c8bd;margin-left:0;padding-left:16px;color:#60736a}.exports{display:flex;justify-content:flex-end;gap:8px;margin-bottom:18px}#settings{border-top:1px solid var(--line);background:white;padding:10px 25px}.settings-fields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;margin:12px 0;align-items:end}#settingsInfo{white-space:pre-wrap;word-break:break-all;font-size:12px;color:#6a7d78}#message{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#263f35;color:white;padding:10px 22px;border-radius:9px;z-index:3;max-width:80%;box-shadow:0 6px 25px #0002}#message:empty{display:none}#error{color:#a53e31;font-size:13px;padding-top:8px}button.small{padding:3px 9px;font-size:12px}@media(max-width:950px){.form{grid-template-columns:1fr 1fr 85px auto}label.topic{grid-column:1/-1;grid-row:1}.shell{height:calc(100vh - 280px);grid-template-columns:195px 1fr}header{padding:16px 20px}#content{padding:18px}.speech.worker{margin-left:12px}.settings-fields{grid-template-columns:1fr}.brand{margin-bottom:10px}}
+
+.form{grid-template-columns:150px 150px minmax(180px,1fr) 190px auto}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.input-panel{padding:10px 28px;background:white;border-bottom:1px solid var(--line)}.input-panel summary{cursor:pointer}#backgroundChoices{display:flex;gap:15px;flex-wrap:wrap}#settings{scroll-margin-top:12px}#settings[hidden],[hidden]{display:none!important}.background-editor{max-width:850px}.background-row{display:flex;align-items:center;gap:8px;margin:8px 0}.background-row span{flex:1}#privacy{color:#93621c;font-size:13px}.actions label{margin:9px 0;font-size:15px}header .brand{gap:10px}@media(max-width:950px){.form{grid-template-columns:1fr 1fr 190px auto}.input-panel{padding:8px 20px}.brand span{display:none}}
+.seat-options{display:flex;gap:6px;margin-top:7px}.seat-options label{min-width:0;flex:1}#seatHistory{padding:6px 26px;font-size:12px;color:#536660}.custom-editor{margin:16px 0;max-width:850px}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><h1>DriverSeat <span>让两个助手，一起想清楚</span></h1><div><button id="settingsToggle" aria-expanded="false" aria-controls="settings">设置</button> <button id="redetect" class="small">重新检测</button></div></div>
+ <div class="form">
+  <div><label>驾驶位<select id="driver" aria-label="驾驶位"></select></label><small>主持推进、收尾定稿，建议选更强的助手</small><div class="seat-options"><label>模型<input id="driverModel" placeholder="留空＝助手默认"></label><label id="driverEffortLabel" hidden>强度<select id="driverEffort"><option value="">默认</option></select></label></div><label id="driverAccountLabel" hidden>账号<select id="driverAccount"><option value="">默认（系统登录）</option></select></label></div>
+  <div><label>执行方<select id="worker" aria-label="执行方"></select></label><small>回应、挑刺、补角度</small><div class="seat-options"><label>模型<input id="workerModel" placeholder="留空＝助手默认"></label><label id="workerEffortLabel" hidden>强度<select id="workerEffort"><option value="">默认</option></select></label></div><label id="workerAccountLabel" hidden>账号<select id="workerAccount"><option value="">默认（系统登录）</option></select></label></div>
+  <label class="topic">讨论题目<textarea id="topic" rows="3" placeholder="你希望他们一起解决什么问题？（Ctrl+Enter 开始）"></textarea></label>
+  <label>轮次<select id="roundMode"><option value="auto">自动（聊到一致为止）</option><option value="manual">手动上限</option></select><input id="rounds" aria-label="轮次上限" type="number" min="1" max="100" value="3" hidden></label>
+  <div><div id="privacy" hidden>本场含个人背景，将发送给所选的两个助手。</div><button id="start" class="primary" disabled>开始讨论</button></div>
+ </div>
+ <small>助手用的是你自己在各助手里登录的账号，讨论消耗的是那个账号的额度；本程序不提供账号。</small>
+ <div id="sameAgent" class="muted" hidden>当前由同一助手分饰两个角色进行讨论</div>
+ <div id="detectHint" role="status">正在查找可用助手…</div><div id="error" role="alert"></div>
+</header>
+<section id="settings" hidden><div class="settings-fields"><label>代理地址（可留空）<input id="proxy" placeholder="http://127.0.0.1:7890"></label><label>讨论记录目录<input id="root"></label><button id="saveSettings">保存设置</button></div><div class="custom-editor"><h2>助手账号</h2><div id="accountList"></div><label>助手<select id="accountAgent"></select></label><label>账号名<input id="accountName" maxlength="64"></label><button id="addAccount">新增并登录</button><small>在打开的控制台中完成登录，再回到这里选择账号。</small></div><div class="custom-editor"><h2>自定义助手</h2><div id="customAgentList"></div><label>名称<input id="customAgentName"></label><label>命令模板<textarea id="customAgentCommand" rows="2" placeholder='例如：my-agent -p "{prompt}"'></textarea></label><small>模板必须含 {prompt}；含 Windows 路径时建议使用 JSON argv 数组，例如 ["C:\\Tools\\agent.exe", "-p", "{prompt}"]。直接启动程序，不经过 shell。</small><button id="addCustomAgent">新增助手</button></div><div class="background-editor"><h2>我的背景</h2>
+ <button id="importBackground">从文件导入</button> <button id="pasteBackground">粘贴导入</button> <button id="newBackground">新建</button>
+ <p id="transferPrompt">请把你记住的关于我的全部信息整理成一份清单输出，包括我的基本情况、偏好、正在做的事和重要决定，不要遗漏，不要评论。</p><button id="copyPrompt">复制搬运提示词</button>
+ <div id="backgroundList"></div><div id="backgroundEditor" hidden><label>名称<input id="backgroundName"></label><label>内容<textarea id="backgroundContent" rows="8" placeholder="将导出的清单整段粘贴在这里"></textarea></label><button id="saveBackground">保存背景</button> <button id="cancelBackground">取消</button></div>
+ <small>背景库只保存在本机设置目录。勾选后，本场副本会进入讨论记录的 context/，分享记录时也会包含它。</small></div><div id="settingsInfo"></div><details id="errorDetails" hidden><summary>操作详情</summary><pre class="raw" id="errorDetailText"></pre></details><details id="diagnostics" hidden><summary>运行详情</summary><pre class="raw" id="diagnosticText"></pre></details></section>
+<div class="input-panel">
+ <div id="backgroundChoices"></div>
+ <details id="inputs"><summary>补充材料与附件</summary>
+ <label>补充材料<textarea id="material" rows="4" placeholder="粘贴本场讨论需要参考的内容（材料总长最多 20,000 字）"></textarea></label>
+ <button id="addMaterials">选择文本文件（.txt / .md，可多选）</button> <button id="clearMaterials">清空文本文件</button><div id="materialInfo" class="muted">材料共 0 字</div>
+ <button id="addAttachments">选择图片 / 视频 / 音频</button> <button id="clearAttachments">清空附件</button><div id="attachmentInfo" class="muted"></div>
+ <div id="mediaWarning" class="warning" hidden>Codex 看不了视频/音频，只能知道文件存在</div>
+ <small>所选背景、材料和附件将发送给所选助手及其模型提供商。</small>
+ </details>
+</div>
+<div class="shell">
+ <aside><div class="aside-title"><h2>历史讨论</h2><button id="new" class="small">新讨论</button></div><div id="history"></div></aside>
+ <main>
+  <div class="toolbar"><div class="tabs" role="tablist"><button class="tab" id="processTab" role="tab" aria-selected="true">对话过程</button><button class="tab" id="conclusionTab" role="tab" aria-selected="false">结论</button></div><span id="status">准备就绪</span></div>
+  <div id="seatHistory" hidden></div><div id="content" aria-live="polite"></div>
+ </main>
+</div>
+
+<div id="message" role="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let api, selected=null, active=null, view='process', data=null, signature='', historySignature='', busy=false, ready=false, detecting=false, timer;
+const seenConclusions=new Set();
+let accounts=[],accountAssistants=[];
+function accountNames(agent){return accounts.filter(a=>a.agent===agent).map(a=>a.name)}
+function supportsAccounts(agent){return agentCatalog.find(a=>a.agent===agent)?.account_switch?.mode==='env'}
+let agentCatalog=[], seatDrafts={driver:{},worker:{}};
+function rememberSeat(id){const key=$(id).value;if(key)seatDrafts[id][key]={model:$(id+'Model').value,effort:$(id+'Effort').value,account:$(id+'Account').value}}
+function renderSeatOptions(id){const a=agentCatalog.find(a=>a.agent===$(id).value)||{}, saved=seatDrafts[id][$(id).value]||{};$(id+'Model').value=saved.model||'';$(id+'Model').disabled=!!active||busy||a.model===false;$(id+'EffortLabel').hidden=!(a.efforts||[]).length;$(id+'Effort').innerHTML='<option value="">默认</option>'+(a.efforts||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');$(id+'Effort').value=(a.efforts||[]).includes(saved.effort)?saved.effort:'';$(id+'AccountLabel').hidden=!supportsAccounts(a.agent);const names=accountNames(a.agent);$(id+'Account').innerHTML='<option value="">默认（系统登录）</option>'+names.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');$(id+'Account').value=names.includes(saved.account)?saved.account:''}
+function seatSelections(){const result={};for(const id of ['driver','worker'])result[id]={agent:$(id).value,account:supportsAccounts($(id).value)?$(id+'Account').value:'',model:$(id+'Model').value,effort:$(id+'EffortLabel').hidden?'':$(id+'Effort').value};return result}
+
+let backgrounds=[], backgroundId=null, materialFiles=[], mediaFiles=[], materialValid=true, materialRevision=0;
+const displayTime=x=>{const t=new Date(x);return isNaN(t)?x:t.toLocaleString('zh-CN',{hour12:false})};
+function toast(text){$('message').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('message').textContent='',3500)}
+async function invoke(name,...args){const result=await api[name](...args);if(!result.ok){const error=Error(result.error||'操作未能完成');error.detail=result.detail||'';throw error}return result}
+function showError(error){$('error').textContent=String(error.message||error);$('errorDetails').hidden=!error.detail;$('errorDetailText').textContent=error.detail||''}
+function controls(){const running=!!active;for(const id of ['driver','worker','topic','rounds','roundMode','material','addMaterials','clearMaterials','addAttachments','clearAttachments','saveSettings','root','proxy','new','driverModel','workerModel','driverEffort','workerEffort','customAgentName','customAgentCommand','addCustomAgent','driverAccount','workerAccount','accountAgent','accountName','addAccount'])$(id).disabled=running||busy;$('redetect').disabled=!api||running||busy||detecting;$('redetect').textContent=detecting?'检测中…':'重新检测';const guide=$('guideDetect');if(guide){guide.disabled=!api||running||busy||detecting;guide.textContent=detecting?'检测中…':'重新检测'}$('start').textContent=running?'停止当前讨论':busy?'正在启动…':'开始讨论';$('start').className=running?'danger':'primary';$('start').disabled=busy||(!running&&(!ready||!materialValid));$('sameAgent').hidden=!ready||$('driver').value!==$('worker').value;updateInputWarnings();for(const checkbox of $('backgroundChoices').querySelectorAll('input'))checkbox.disabled=running||busy;for(const id of ['driver','worker'])if(agentCatalog.find(a=>a.agent===$(id).value)?.model===false)$(id+'Model').disabled=true;for(const b of [...$('customAgentList').querySelectorAll('button'),...$('accountList').querySelectorAll('button')])b.disabled=running||busy}
+function inline(s){
+ const protectedParts=[];
+ const hold=html=>{const token='\u0000'+protectedParts.length+'\u0000';protectedParts.push(html);return token};
+ let text=esc(s).replace(/`([^`]+)`/g,(_,code)=>hold('<code>'+code+'</code>'));
+ text=text.replace(/\[([^\]]+)\]\(([^\s)]+)\)/g,(_,label,url)=>{
+  if(!/^(https?:\/\/|mailto:)/i.test(url))return label;
+  return hold('<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+ });
+ text=text.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>');
+ return text.replace(/\u0000(\d+)\u0000/g,(_,index)=>protectedParts[Number(index)]);
+}
+function markdown(text){
+ const lines=text.split(/\r?\n/);let out='',code=false,list=null,table=false;
+ const closeList=()=>{if(list){out+=`</${list}>`;list=null}};
+ const closeTable=()=>{if(table){out+='</tbody></table>';table=false}};
+ for(let i=0;i<lines.length;i++){
+  let line=lines[i];
+  if(/^\s*```/.test(line)){closeList();closeTable();out+=code?'</code></pre>':'<pre><code>';code=!code;continue}
+  if(code){out+=esc(line)+'\n';continue}
+  if(line.includes('|')&&i+1<lines.length&&lines[i+1].includes('|')&&lines[i+1].trim().replace(/^\||\|$/g,'').split('|').length>=2&&lines[i+1].trim().replace(/^\||\|$/g,'').split('|').every(c=>/^\s*:?-{3,}:?\s*$/.test(c))){
+   closeList();closeTable();let cells=line.trim().replace(/^\||\|$/g,'').split('|');out+='<table><thead><tr>'+cells.map(c=>'<th>'+inline(c.trim())+'</th>').join('')+'</tr></thead><tbody>';table=true;i++;continue;
+  }
+  if(table&&line.includes('|')){out+='<tr>'+line.trim().replace(/^\||\|$/g,'').split('|').map(c=>'<td>'+inline(c.trim())+'</td>').join('')+'</tr>';continue}closeTable();
+  const heading=line.match(/^(#{1,6})\s+(.+)$/), item=line.match(/^\s*([-*+]\s+|\d+[.)、]\s+)(.*)$/);
+  if(item){const kind=/^\d/.test(item[1])?'ol':'ul';if(list!==kind){closeList();out+=kind==='ol'?`<ol start="${parseInt(item[1],10)}">`:'<ul>';list=kind}out+='<li>'+inline(item[2])+'</li>';continue}if(!line.trim())continue;closeList();
+  if(heading){out+=`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`}
+  else if(/^>\s?/.test(line)){out+='<blockquote>'+inline(line.replace(/^>\s?/,''))+'</blockquote>'}
+  else if(/^\s*([-*_])\1\1+\s*$/.test(line)){out+='<hr>'}
+  else if(line.trim()){out+='<p>'+inline(line)+'</p>'}
+ }
+ closeList();closeTable();if(code)out+='</code></pre>';return out;
+}
+function render(){
+ $('seatHistory').hidden=!data||!data.seat_options;
+ $('seatHistory').textContent=data&&data.seat_options?['driver','worker'].map((id)=>{const o=data.seat_options[id];return o?`${id==='driver'?'驾驶位':'执行方'}：${o.name||o.agent} · 模型 ${o.model||'助手默认'} · 强度 ${o.effort||'助手默认'}${'account' in o?' · 账号 '+(o.account||'默认（系统登录）'):''}`:''}).join('；'):'';
+ $('processTab').setAttribute('aria-selected',view==='process');$('conclusionTab').setAttribute('aria-selected',view==='conclusion');
+ $('status').textContent=data?data.status+' · '+roundDescription(data):'准备就绪';
+ if(data&&data.active&&data.progress){const p=data.progress,seconds=Math.max(0,Math.floor((Date.now()-new Date(p.started).getTime())/1000));$('status').textContent=(data.round_mode==='auto'?`自动讨论 · 第 ${p.round} 轮`:`第 ${Math.min(p.round,p.total)}/${p.total} 轮`)+` · 正在等待「${p.seat}」思考 · 已用时 ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}
+ if(data&&data.conclusion&&view==='conclusion')seenConclusions.add(selected);
+ $('conclusionTab').textContent='结论'+(data&&data.conclusion&&!seenConclusions.has(selected)?' ●':'');
+ const sig=JSON.stringify([selected,view,data]);if(sig===signature)return;signature=sig;
+ const pane=$('content'), bottom=pane.scrollHeight-pane.scrollTop-pane.clientHeight<80, oldScroll=pane.scrollTop;
+ const opens=[...pane.querySelectorAll('details[open]')].map(x=>x.dataset.key);
+ if(!data&&!ready){pane.innerHTML='<div class="empty"><h2>先准备一位可用助手</h2><p>请先安装至少一个受支持的助手 CLI，并在该工具内完成登录，再回到这里检测。</p><button class="primary" id="guideDetect">重新检测</button></div>';$('guideDetect').onclick=detect;controls();return}
+ if(!data){pane.innerHTML='<div class="empty"><div class="symbol">◎</div>写下题目，开启一场有来有回的讨论。<br><small>每次发言先看摘要，原文随时展开。</small></div>';return}
+ if(view==='conclusion'){
+  pane.innerHTML=data.conclusion?'<div class="conclusion"><div class="exports">'+(!data.active&&!data.error&&(data.status==='已完成'||data.status==='已达轮次上限，未完全达成一致')?'<button id="splitActions">拆成行动清单</button>':'')+'<button id="copy">复制结论</button><button id="export">导出结论</button></div>'+markdown(data.conclusion)+'<div id="actions" class="actions"></div></div>':'<div class="empty"><div class="symbol">◇</div>结论还未产生<br><small>可以先在「对话过程」查看讨论进展。</small></div>';
+  if(data.conclusion){renderActions();$('copy').onclick=copyConclusion;$('export').onclick=async()=>{try{const r=await invoke('export_conclusion',selected);if(!r.cancelled)toast('结论已导出')}catch(e){showError(e)}}}
+ }else{
+  pane.innerHTML=data.cards.map((c,i)=>{
+   if(c.kind==='round')return `<details class="round" data-key="round-${i}"><summary>本轮总结${c.changes?' · '+esc(c.changes):' · 待确认条目'}${c.warning?' · 可能在空转':''}</summary><div class="raw">${esc(c.text)}</div>${c.warning?'<div class="warning">连续两次本轮总结中未定事项没有减少，也没有新增已定事项。</div>':''}</details>`;
+   if(c.kind==='notice'){const problem=/失败|重试|错误|异常|超时/.test(c.text);return `<details class="${problem?'notice':'round'}" data-key="notice-${i}" ${problem?'open':''}><summary>${problem?'讨论遇到问题':'系统记录'} · 查看记录</summary><div class="raw">${esc(c.text)}</div></details>`}
+   return `<article class="speech ${c.speaker.endsWith('（执行方）')?'worker':''}"><div class="speech-head"><strong>${esc(c.speaker)}</strong><span>${esc(displayTime(c.time))} · ${c.chars} 字 · ${c.seconds===null?'耗时未记录':c.seconds.toFixed(1)+' 秒'}</span></div><div class="summary">${esc(c.summary)}</div><details data-key="speech-${i}"><summary>看原文</summary><div class="raw">${esc(c.text)}</div></details></article>`;
+  }).join('')+(data.thinking?'<div class="thinking">正在等待本次发言…</div>':'')+(!data.cards.length&&!data.active?'<div class="empty">'+(data.active?'正在准备讨论…':'这场讨论还没有发言。')+'</div>':'')+(data.conclusion?'<button class="primary" id="viewConclusion">查看最终结论 →</button>':'')+(data.error?'<details class="notice" open><summary>错误摘要</summary><div class="raw">'+esc(data.diagnostics||data.error)+'</div><p>未登录 / 代理不通 / 额度不足，请对照运行详情</p>'+(data.proxy_required?'<button id="fillProxy">去填代理</button>':'')+'<button id="retryTopic">以此题目重新开始</button></details>':'');
+  if($('viewConclusion'))$('viewConclusion').onclick=()=>{view='conclusion';render()};
+  if($('fillProxy'))$('fillProxy').onclick=()=>{$('settings').hidden=false;$('settingsToggle').setAttribute('aria-expanded','true');$('settings').scrollIntoView({block:'start',behavior:'smooth'});$('proxy').focus()};
+  if($('retryTopic'))$('retryTopic').onclick=()=>{const topic=data.topic;selected=null;data=null;signature='';view='process';$('topic').value=topic;$('error').textContent='';render();$('topic').focus()};
+ }
+
+ for(const node of pane.querySelectorAll('details'))if(opens.includes(node.dataset.key))node.open=true;
+ pane.scrollTop=bottom?pane.scrollHeight:oldScroll;
+ $('diagnostics').hidden=!data.diagnostics;$('diagnosticText').textContent=data.diagnostics||'';
+ if(data.error)$('error').textContent=data.error;
+}
+async function copyConclusion(){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(data.conclusion)}else{const el=document.createElement('textarea');el.value=data.conclusion;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();const success=document.execCommand('copy');el.remove();if(!success)throw Error('复制未成功，请使用导出结论。')}toast('结论已复制')}catch(e){showError(e)}}
+async function refresh(){
+ const h=await invoke('history');active=h.active;controls();
+ const sig=JSON.stringify([h.tables,selected]);if(sig!==historySignature){historySignature=sig;$('history').innerHTML=h.tables.length?h.tables.map(t=>`<button data-table="${esc(t.name)}" class="${selected===t.name?'selected':''}"><div class="history-topic" title="${esc(t.topic)}">${t.active?'<span style="color:#146c5d" aria-label="运行中">● </span>':''}${esc(t.topic)}</div><div class="history-meta">${esc(t.status)} · ${esc(roundDescription(t))} · ${esc(displayTime(t.time))}</div></button>`).join(''):'<p class="muted">还没有历史讨论</p>';for(const b of $('history').querySelectorAll('button'))b.onclick=()=>selectTable(b.dataset.table)}
+ if(selected){const name=selected;const next=await invoke('snapshot',name);if(selected===name){data=next;render()}}else{data=null;render()}
+}
+async function selectTable(name){selected=name;signature='';$('error').textContent='';try{await refresh()}catch(e){showError(e)}}
+async function detect(){if(detecting)return;detecting=true;controls();try{const r=await invoke('detect');for(const id of ['driver','worker'])rememberSeat(id);agentCatalog=[...r.agents].sort((a,b)=>Number(b.found)-Number(a.found));const found=agentCatalog.filter(a=>a.found);ready=found.length>0;for(const id of ['driver','worker']){const previous=$(id).value;$(id).innerHTML=agentCatalog.map(a=>`<option value="${esc(a.agent)}" ${a.found?'':'disabled'}>${esc(a.name||a.agent)}${a.custom?'（自定义）':a.found?'':'（未找到）'}</option>`).join('');if(found.length)$(id).value=found.some(a=>a.agent===previous)?previous:found[id==='worker'?Math.min(1,found.length-1):0].agent;renderSeatOptions(id)}
+ $('detectHint').textContent=r.agents.map(a=>a.found?`${a.agent} · ${a.version}`:`${a.agent} 尚未找到，请安装并登录后重新检测。`).join('　|　')+'。仅检测程序是否安装；登录状态请在各自工具内确认';
+ $('settingsInfo').textContent=r.agents.map(a=>`${a.agent}：${a.path||a.error}`).join('\n');controls();
+ signature='';render();
+ }catch(e){showError(e)}finally{detecting=false;controls()}}
+$('start').onclick=async()=>{busy=true;controls();$('error').textContent='';try{if(active){await invoke('stop')}else{if(!await validateMaterial())return;if(mediaWarningNeeded()&&!window.confirm('Codex 看不了视频/音频，只能知道文件存在。仍要开始讨论吗？'))return;const r=await invoke('start',$('driver').value,$('worker').value,$('topic').value,$('roundMode').value==='auto'?10:Number($('rounds').value),$('roundMode').value,selectedBackgrounds(),$('material').value,materialFiles,mediaFiles.map(f=>f.path),seatSelections());selected=r.table;view='process';signature=''}await refresh()}catch(e){showError(e)}finally{busy=false;controls()}};
+$('settingsToggle').onclick=()=>{const panel=$('settings');panel.hidden=!panel.hidden;$('settingsToggle').setAttribute('aria-expanded',!panel.hidden);if(!panel.hidden)panel.scrollIntoView({block:'start',behavior:'smooth'})};
+$('roundMode').onchange=()=>{$('rounds').hidden=$('roundMode').value==='auto'};
+$('redetect').onclick=detect;
+for(const id of ['driver','worker']){$(id).onchange=()=>{renderSeatOptions(id);controls()};$(id+'Model').oninput=()=>rememberSeat(id);$(id+'Effort').onchange=()=>rememberSeat(id);$(id+'Account').onchange=()=>rememberSeat(id)}
+$('topic').onkeydown=event=>{if(event.ctrlKey&&event.key==='Enter'&&!$('start').disabled&&!active){event.preventDefault();$('start').click()}};
+$('new').onclick=()=>{selected=null;data=null;signature='';view='process';$('topic').value='';resetInputs();$('error').textContent='';render();$('topic').focus()};
+$('processTab').onclick=()=>{view='process';render()};$('conclusionTab').onclick=()=>{view='conclusion';render()};
+$('saveSettings').onclick=async()=>{try{await invoke('settings',$('root').value,$('proxy').value);selected=null;data=null;await refresh();toast('设置已保存')}catch(e){showError(e)}};
+
+function roundDescription(d){return d.round_mode==='auto'?`自动（聊到一致为止） · 实际 ${d.rounds??'?'} 轮`:`手动上限 ${d.max_rounds??3} 轮 · 实际 ${d.rounds??'?'} 轮`}
+function selectedBackgrounds(){return [...$('backgroundChoices').querySelectorAll('input:checked')].map(n=>n.value)}
+function mediaWarningNeeded(){return [$('driver').value,$('worker').value].includes('codex')&&mediaFiles.some(f=>f.type!=='图片')}
+function updateInputWarnings(){ $('privacy').hidden=selectedBackgrounds().length===0;$('mediaWarning').hidden=!mediaWarningNeeded() }
+async function validateMaterial(){const revision=++materialRevision;try{const r=await invoke('preview_material',$('material').value,materialFiles);if(revision!==materialRevision)return false;materialValid=true;$('materialInfo').textContent=r.files.map(f=>`${f.name}（${f.chars} 字）`).join('、')+`　材料共 ${r.chars} 字 / 20,000 字`;controls();return true}catch(e){if(revision===materialRevision){materialValid=false;$('materialInfo').textContent=e.message;controls()}return false}}
+async function loadAccounts(){
+ for(const id of ['driver','worker'])rememberSeat(id);
+ const result=await invoke('accounts');accounts=result.accounts;accountAssistants=result.assistants;
+ const previous=$('accountAgent').value;
+ $('accountAgent').innerHTML=accountAssistants.filter(a=>a.account_switch.mode==='env').map(a=>`<option value="${esc(a.agent)}">${esc(a.name)}</option>`).join('');
+ if(accountAssistants.some(a=>a.agent===previous&&a.account_switch.mode==='env'))$('accountAgent').value=previous;
+ $('accountList').innerHTML=accountAssistants.map(a=>`<div><strong>${esc(a.name)}</strong>${a.account_switch.mode==='none'?'<small>仅系统登录</small>':accountNames(a.agent).map(name=>`<div class="background-row"><span>${esc(name)}</span><button data-agent="${esc(a.agent)}" data-account="${esc(name)}">删除</button></div>`).join('')||'<small>尚未添加账号</small>'}</div>`).join('');
+ for(const id of ['driver','worker'])renderSeatOptions(id);
+ for(const button of $('accountList').querySelectorAll('button'))button.onclick=async()=>{const {agent,account:name}=button.dataset;if(Object.values(seatSelections()).some(s=>s.agent===agent&&s.account===name)){showError(Error('账号正在被座位选用，请先切换账号再删除。'));return}if(!window.confirm(`删除账号「${name}」及其本地登录？此操作无法撤销。`))return;try{await invoke('delete_account',agent,name,seatSelections(),true);await loadAccounts()}catch(e){showError(e)}};
+ controls()
+}
+$('addAccount').onclick=async()=>{try{await invoke('add_account',$('accountAgent').value,$('accountName').value);$('accountName').value='';await loadAccounts();toast('请在新控制台中完成助手登录')}catch(e){showError(e)}};
+async function loadCustomAgents(){const r=await invoke('custom_agents');$('customAgentList').innerHTML=r.agents.map(a=>`<div class="background-row"><span>${esc(a.name)}（自定义） · ${esc(JSON.stringify(a.command))}</span><button data-agent="${esc(a.agent)}">删除</button></div>`).join('');for(const button of $('customAgentList').querySelectorAll('button'))button.onclick=async()=>{try{await invoke('delete_custom_agent',button.dataset.agent);await loadCustomAgents();await detect()}catch(e){showError(e)}};controls()}
+$('addCustomAgent').onclick=async()=>{try{await invoke('save_custom_agent',$('customAgentName').value,$('customAgentCommand').value);$('customAgentName').value='';$('customAgentCommand').value='';await loadCustomAgents();await detect()}catch(e){showError(e)}};
+async function loadBackgrounds(){const selectedIds=new Set(selectedBackgrounds());backgrounds=(await invoke('backgrounds')).backgrounds;$('backgroundChoices').innerHTML=backgrounds.map(b=>`<label class="check"><input type="checkbox" value="${esc(b.id)}" ${selectedIds.has(b.id)?'checked':''}>${esc(b.name)}</label>`).join('');$('backgroundList').innerHTML=backgrounds.map(b=>`<div class="background-row"><span>${esc(b.name)}</span><button data-edit="${esc(b.id)}">编辑</button><button data-delete="${esc(b.id)}">删除</button></div>`).join('');for(const n of $('backgroundChoices').querySelectorAll('input'))n.onchange=updateInputWarnings;for(const n of $('backgroundList').querySelectorAll('[data-edit]'))n.onclick=()=>editBackground(backgrounds.find(b=>b.id===n.dataset.edit));for(const n of $('backgroundList').querySelectorAll('[data-delete]'))n.onclick=async()=>{if(!window.confirm('删除这份背景？'))return;try{await invoke('delete_background',n.dataset.delete);await loadBackgrounds()}catch(e){showError(e)}};controls()}
+function editBackground(b){backgroundId=b?b.id:null;$('backgroundName').value=b?b.name:'';$('backgroundContent').value=b?b.content:'';$('backgroundEditor').hidden=false;$('backgroundContent').focus()}
+function resetInputs(){materialFiles=[];mediaFiles=[];$('material').value='';$('attachmentInfo').textContent='';for(const n of $('backgroundChoices').querySelectorAll('input'))n.checked=false;validateMaterial();updateInputWarnings()}
+$('newBackground').onclick=()=>editBackground(null);$('pasteBackground').onclick=()=>editBackground(null);$('cancelBackground').onclick=()=>{$('backgroundEditor').hidden=true};
+$('saveBackground').onclick=async()=>{try{await invoke('save_background',backgroundId,$('backgroundName').value,$('backgroundContent').value);$('backgroundEditor').hidden=true;await loadBackgrounds()}catch(e){showError(e)}};
+$('importBackground').onclick=async()=>{try{const r=await invoke('import_background');if(!r.cancelled)await loadBackgrounds()}catch(e){showError(e)}};
+$('copyPrompt').onclick=()=>copyText($('transferPrompt').textContent,'搬运提示词已复制');
+$('material').oninput=()=>{materialValid=false;controls();validateMaterial()};
+$('addMaterials').onclick=async()=>{try{const r=await invoke('choose_materials');materialFiles=[...new Set([...materialFiles,...r.paths])];await validateMaterial()}catch(e){showError(e)}};
+$('clearMaterials').onclick=()=>{materialFiles=[];validateMaterial()};
+function renderMedia(){$('attachmentInfo').textContent=mediaFiles.map(f=>f.name+'（'+f.type+'）'+(f.type==='音频'?'：助手对音频细节的描述可能不准，请以原文为准':'')).join('；');updateInputWarnings()}
+$('addAttachments').onclick=async()=>{try{const r=await invoke('choose_attachments');for(const f of r.files)if(!mediaFiles.some(old=>old.path===f.path))mediaFiles.push(f);renderMedia()}catch(e){showError(e)}};
+$('clearAttachments').onclick=()=>{mediaFiles=[];renderMedia()};
+async function copyText(text,message){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{const el=document.createElement('textarea');el.value=text;document.body.appendChild(el);el.select();const success=document.execCommand('copy');el.remove();if(!success)throw Error('复制未成功。')}toast(message)}catch(e){showError(e)}}
+function renderActions(){const items=data.actions||[];$('actions').innerHTML=items.length?'<h2>行动清单</h2>'+items.map((a,i)=>`<label class="check"><input type="checkbox" data-action="${i}" ${a.done?'checked':''}>${esc(a.text)}</label>`).join(''):'';const split=$('splitActions');if(split){split.disabled=!!data.actions_busy;split.textContent=data.actions_busy?'正在拆分…':items.length?'重新拆分行动清单':'拆成行动清单';split.onclick=async()=>{if(items.length&&!window.confirm('重新拆分将覆盖现有清单及完成状态，继续吗？'))return;const name=selected;split.disabled=true;try{await invoke('split_actions',name,items.length>0);await refresh()}catch(e){showError(e)}finally{split.disabled=false}}}for(const box of $('actions').querySelectorAll('input'))box.onchange=async()=>{const name=selected;box.disabled=true;try{await invoke('set_action',name,Number(box.dataset.action),box.checked);await refresh()}catch(e){showError(e);box.checked=!box.checked}finally{box.disabled=false}}}
+
+let polling=false;
+window.addEventListener('pywebviewready',async()=>{api=window.pywebview.api;try{const config=await invoke('configuration');$('root').value=config.root;$('proxy').value=config.proxy}catch(e){showError(e)}await loadAccounts();await loadCustomAgents();await loadBackgrounds();await detect();await refresh().catch(showError);setInterval(async()=>{if(polling)return;polling=true;try{await refresh()}catch(e){showError(e)}finally{polling=false}},1000)});
+render();
+</script>
+</body>
+</html>
