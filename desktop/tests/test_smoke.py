@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Self-contained offline smoke checks for presets, custom agents, and accounts."""
+"""Shared legacy smoke entry point plus v1.3 preset and custom-agent checks."""
 from contextlib import redirect_stdout
 import io
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,7 @@ def verify_v13():
 
         def run_stub(command, **kwargs):
             assert command[0] == sys.executable
-            return real_run([sys.executable, str(fixture_root / 'stub_preset.py'),
+            return real_run([sys.executable, str(desktop / 'tests/stub_preset.py'),
                              current[0], *command[1:]], **kwargs)
 
         def records():
@@ -62,7 +63,7 @@ def verify_v13():
                     if preset['efforts']:
                         if key == 'codex':
                             assert any(a.startswith('model_reasoning_effort=') for a in argv) == selected
-                            assert ('model_reasoning_effort="max"' in argv) == selected
+                            assert (f'model_reasoning_effort="{preset["efforts"][-1]}"' in argv) == selected
                         else:
                             assert ('--effort' in argv) == selected
                             if selected:
@@ -138,7 +139,7 @@ def verify_v13():
             "import driverseat\n"
             "real_run = subprocess.run\n"
             "def run_stub(command, **kwargs):\n"
-            f"    return real_run([sys.executable, {str(fixture_root / 'stub_preset.py')!r}, 'codex', *command[1:]], **kwargs)\n"
+            f"    return real_run([sys.executable, {str(desktop / 'tests/stub_preset.py')!r}, 'codex', *command[1:]], **kwargs)\n"
             "driverseat.subprocess.run = run_stub\n"
             "raise SystemExit(driverseat.main())\n", encoding='utf-8')
         configured = Backend(root=root / 'configured', settings_path=root / 'configured-settings.json', environ=env)
@@ -164,7 +165,7 @@ def verify_v13():
         backend = Backend(root=root / 'tables', settings_path=root / 'settings.json', environ=env)
         assert not backend.save_custom_agent('Empty', '')['ok']
         assert not backend.save_custom_agent('Missing placeholder', 'binary')['ok']
-        template = json.dumps([sys.executable, str(fixture_root / 'stub_driver.py'), '{prompt}'])
+        template = json.dumps([sys.executable, str(desktop / 'tests/stub_driver.py'), '{prompt}'])
         custom = backend.save_custom_agent('自定义 <测试>', template)
         assert custom['ok'], custom
         key = custom['agent']['agent']
@@ -322,7 +323,7 @@ def verify_v14():
             'import driverseat\n'
             'real_run = subprocess.run\n'
             'def run_stub(command, **kwargs):\n'
-            f'    return real_run([sys.executable, {str(fixture_root / "stub_preset.py")!r}, ("claude" if "--dangerously-skip-permissions" in command else "codex"), *command[1:]], **kwargs)\n'
+            f'    return real_run([sys.executable, {str(desktop / "tests/stub_preset.py")!r}, ("claude" if "--dangerously-skip-permissions" in command else "codex"), *command[1:]], **kwargs)\n'
             'driverseat.subprocess.run = run_stub\n'
             'raise SystemExit(driverseat.main())\n', encoding='utf-8')
         capture = root / 'capture.jsonl'
@@ -430,79 +431,74 @@ def verify_v14():
     print('V1.4 CHECKS OK: UTF-8 source audit/Chinese round-trip, proxy mapping/logs, generalized account CRUD/login consoles, Codex/Claude per-seat/default env routing, metadata/history, deletion guards')
 
 
-
-
-# Deterministic helper programs are embedded to keep this test standalone.
-FIXTURES = {
-    'stub_driver.py': (
-        '#!/usr/bin/env python3\n'
-        '"""Deterministic protocol-compliant driver; never contacts a service."""\n'
-        'import sys\n'
-        '\n'
-        "if '--version' in sys.argv:\n"
-        "    print('DriverSeat stub driver 1.0')\n"
-        '    raise SystemExit(0)\n'
-        'prompt = sys.argv[-1]\n'
-        "opening = '人的题目：' in prompt\n"
-        "final = '已到驾驶位轮次上限' in prompt\n"
-        "print('[[SUMMARY]]同意以可复现测试验证方案；反对凭感觉验收；提出先跑通再收敛。[[/SUMMARY]]')\n"
-        "print('测试驾驶员（驾驶位）：已读给定状态，擅长梳理需求；本次仅输出文字，不使用工具。')\n"
-        'if opening:\n'
-        "    print('[[BRIEF]]用一场无网络讨论验证桌面后端和结论产物。[[/BRIEF]]')\n"
-        "print('我们使用确定性的本地样例，确认每棒摘要保留且原文完整。')\n"
-        'if final or not opening:\n'
-        "    print('[[CONCLUDE]]\\n[[CONCLUSION]]\\n# 冒烟讨论结论\\n\\n- 已定：保留原文，同时提供简短摘要。\\n- 已定：使用本地测试验证全链路。\\n- 未解：真实桌面显示需人工验收。\\n[[/CONCLUSION]]')\n"
-        "    print('[[STATE]]\\n已定：\\n- 摘要与原文并存\\n- 本地全链路验证\\n未定：无\\n下一步：人工检查窗口\\n[[/STATE]]')\n"
-        'else:\n'
-        "    print('[[STATE]]\\n已定：\\n- 使用本地样例\\n未定：\\n- 执行方是否同意\\n下一步：请执行方核对方案\\n[[/STATE]]')\n"
-    ),
-    'stub_preset.py': (
-        '#!/usr/bin/env python3\n'
-        '"""Portable fake for every v1.3 preset; records the actual argv/stdin contract."""\n'
-        'import json\n'
-        'import os\n'
-        'from pathlib import Path\n'
-        'import sys\n'
-        '\n'
-        'preset, *argv = sys.argv[1:]\n'
-        "if argv == ['--version']:\n"
-        "    print('stub-' + preset + ' 1.3')\n"
-        '    raise SystemExit(0)\n'
-        'stdin = sys.stdin.read()\n'
-        "if preset in ('codex', 'claude'):\n"
-        "    assert stdin and not any('任务正文：' in a or 'DriverSeat 讨论协议' in a for a in argv)\n"
-        '    prompt = stdin\n'
-        "elif preset == 'opencode':\n"
-        "    assert argv[0] == 'run'\n"
-        '    prompt = argv[1]\n'
-        '    assert not stdin\n'
-        'else:\n'
-        "    flag = '-p' if '-p' in argv else '--print'\n"
-        '    prompt = argv[argv.index(flag) + 1]\n'
-        '    assert not stdin\n'
-        "with Path(os.environ['STUB_CAPTURE']).open('a', encoding='utf-8') as stream:\n"
-        "    stream.write(json.dumps({'preset': preset, 'argv': argv, 'stdin': stdin,\n"
-        "                             'prompt': prompt, 'cwd': os.getcwd(),\n"
-        "                             'codex_home': os.environ.get('CODEX_HOME'),\n"
-        "                             'claude_home': os.environ.get('CLAUDE_CONFIG_DIR'),\n"
-        "                             'pythonutf8': os.environ.get('PYTHONUTF8'),\n"
-        "                             'pythonioencoding': os.environ.get('PYTHONIOENCODING')}, ensure_ascii=False) + '\\n')\n"
-        "print('[[SUMMARY]]假助手确认收到。[[/SUMMARY]]')\n"
-        "print('[[BRIEF]]按输入讨论。[[/BRIEF]]')\n"
-        "print('[[STATE]]已定：\\n- 已验证\\n未定：无[[/STATE]]')\n"
-        "if '已到驾驶位轮次上限' in prompt:\n"
-        "    print('[[CONCLUDE]]\\n[[CONCLUSION]]假助手讨论完成。[[/CONCLUSION]]')\n"
-        '\n'
-        "if '只把背景资料中的讨论结论拆成行动项' in prompt:\n"
-        "    print('- [ ] 核对中文账号的行动项')\n"
-    ),
-}
+def verify_v15():
+    real_run = subprocess.run
+    with tempfile.TemporaryDirectory(prefix='driverseat-v15-') as folder:
+        env = {'PATH': '', 'HTTPS_PROXY': 'http://127.0.0.1:2080'}
+        fixture = str(desktop / 'tests/stub_models.py')
+        for agent in ('codex', 'agy', 'antigravity', 'opencode'):
+            key = driverseat.canonical_agent(agent)
+            env[f'DRIVERSEAT_{key.upper()}_BIN'] = sys.executable
+            def run_cli(command, **kwargs):
+                assert kwargs['env']['HTTPS_PROXY'] == env['HTTPS_PROXY']
+                assert kwargs['encoding'] == 'utf-8'
+                if command[1:] != ['--version']:
+                    assert kwargs['timeout'] == 15
+                return real_run([sys.executable, fixture, key, *command[1:]], **kwargs)
+            with patch('detect.subprocess.run', side_effect=run_cli):
+                found = detect_agent(agent, env)
+            assert found['found'] and found['version'] == 'stub-models 1.5'
+            assert found['models_source'] == 'live' and len(found['models']) == 2
+            if key == 'codex':
+                assert found['models'][0] == {'value': 'gpt-test', 'label': 'GPT Test', 'efforts': ['low', 'high']}
+                assert found['models'][1]['efforts'] == ['medium']
+            elif key == 'agy':
+                assert found['models'][0] == {'value': 'gemini-test-high', 'label': 'Gemini Test (High)'}
+            else:
+                assert found['models'] == [{'value': 'provider/one', 'label': 'provider/one'}, {'value': 'provider/two', 'label': 'provider/two'}]
+            def fail_cli(command, **kwargs):
+                return real_run([sys.executable, fixture, 'failure', *command[1:]], **kwargs)
+            with patch('detect.subprocess.run', side_effect=fail_cli):
+                failed = detect_agent(agent, env)
+            assert failed['found'] and failed['version'] == 'stub-models 1.5'
+            assert failed['models_source'] == 'none' and failed['models'] == [] and failed['models_error']
+            def timeout_cli(command, **kwargs):
+                if command[1:] == ['--version']:
+                    return subprocess.CompletedProcess(command, 0, 'version ok', '')
+                raise subprocess.TimeoutExpired(command, 15)
+            with patch('detect.subprocess.run', side_effect=timeout_cli):
+                failed = detect_agent(agent, env)
+            assert failed['found'] and failed['version'] == 'version ok' and failed['models_source'] == 'none'
+        from detect import model_catalog
+        for key in ('cursor', 'copilot', 'gemini', 'custom_test'):
+            if key == 'custom_test':
+                continue
+            assert model_catalog(key, sys.executable, env) == {'models': [], 'models_source': 'none'}
+        assert model_catalog('claude', sys.executable, env) == {'models_source': 'builtin', 'models': [{'value': v, 'label': v} for v in ('sonnet', 'opus', 'haiku')]}
+        for output in ('invalid JSON', '{"models": []}', '{"models": [null]}'):
+            with patch('detect.subprocess.run', return_value=subprocess.CompletedProcess([], 0, output, '')):
+                assert model_catalog('codex', sys.executable, env)['models_source'] == 'none'
+        with patch('detect.subprocess.run', return_value=subprocess.CompletedProcess([], 1, '', 'x' * 500)):
+            assert len(model_catalog('codex', sys.executable, env)['models_error']) == 200
+        for key, output in (('codex', json.dumps({'models': [{'slug': str(n)} for n in range(205)]})), ('agy', '\n'.join(f'{n}\tLabel {n}' for n in range(205))), ('opencode', '\n'.join(f'p/{n}' for n in range(205)))):
+            with patch('detect.subprocess.run', return_value=subprocess.CompletedProcess([], 0, output, '')):
+                assert len(model_catalog(key, sys.executable, env)['models']) == 200
+        backend = Backend(root=Path(folder) / 'tables', environ=env, settings_path=Path(folder) / 'settings.json')
+        payload = [found]
+        with patch('app.detect_agents', return_value=payload):
+            assert backend.detect()['agents'] == payload
+        with patch('detect.os.name', 'nt'), patch('detect.subprocess.CREATE_NO_WINDOW', 0x08000000, create=True), patch('detect.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'provider/one', '')) as command:
+            assert model_catalog('opencode', sys.executable, env)['models_source'] == 'live'
+            assert command.call_args.kwargs['creationflags'] == 0x08000000
+            assert command.call_args.kwargs['timeout'] == 15
+        custom_env = {'DRIVERSEAT_CODEX_CMD': json.dumps(['stub', '{prompt}'])}
+        result = detect_agent('codex', custom_env)
+        assert result['found'] and result['models'] == [] and result['models_source'] == 'none'
+    print('V1.5 CHECKS OK: three real CLI catalog fixtures, alias, failure/timeout isolation, UTF-8/proxy, builtin/none, malformed/empty output, 200 limit, error truncation, app passthrough, CMD override')
 
 
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(prefix='driverseat-fixtures-') as folder:
-        fixture_root = Path(folder)
-        for name, content in FIXTURES.items():
-            (fixture_root / name).write_text(content, encoding='utf-8')
-        verify_v13()
-        verify_v14()
+    runpy.run_path(str(desktop / 'test_smoke.py'), run_name='__main__')
+    verify_v13()
+    verify_v14()
+    verify_v15()
