@@ -36,7 +36,7 @@ AGENT_PRESETS = {
     "codex": {"key": "codex", "name": "Codex", "detect": {"binary": "codex", "local": True, "npm": True},
               "command": ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "workspace-write", "--color", "never", "-c", 'approval_policy="never"'],
               "input": "stdin", "model": ["-m", "{model}"], "effort": ["-c", 'model_reasoning_effort="{effort}"'],
-              "efforts": ["low", "medium", "high", "xhigh", "max"], "images": "-i",
+              "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"], "images": "-i",
               "account_switch": {"mode": "env", "var": "CODEX_HOME", "login_cmd": ["codex", "login"]}},
     "agy": {"key": "agy", "name": "Antigravity", "detect": {"binary": "agy", "local": True, "npm": True},
             "command": ["-p", "{prompt}", "--print-timeout", "30m"], "input": "argv",
@@ -106,7 +106,7 @@ def table_lock(table):
                 # Lock a dedicated file inside the table, never the table
                 # directory itself: holding the directory with
                 # FILE_SHARE_NONE blocks atomic renames of files inside it
-                # (prevents WinError 32 on Windows).
+                # (WinError 32, hit on a real Windows machine 2026-11-25).
                 fd = os.open(table / ".driverseat.lock",
                              os.O_RDWR | os.O_CREAT, 0o644)
                 try:
