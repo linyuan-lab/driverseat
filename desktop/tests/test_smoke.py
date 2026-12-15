@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Shared legacy smoke entry point plus v1.3 preset and custom-agent checks."""
+"""Self-contained offline smoke checks for DriverSeat (presets, accounts, models, premise block)."""
 from contextlib import redirect_stdout
 import io
 import json
 import os
 from pathlib import Path
-import runpy
 import subprocess
 import sys
 import tempfile
@@ -20,10 +19,25 @@ from detect import detect_agent, detect_agents
 import driverseat
 
 
+
+STUB_PRESET_PY = '#!/usr/bin/env python3\n"""Portable fake for every v1.3 preset; records the actual argv/stdin contract."""\nimport json\nimport os\nfrom pathlib import Path\nimport sys\n\npreset, *argv = sys.argv[1:]\nif argv == [\'--version\']:\n    print(\'stub-\' + preset + \' 1.3\')\n    raise SystemExit(0)\nstdin = sys.stdin.read()\nif preset in (\'codex\', \'claude\'):\n    assert stdin and not any(\'任务正文：\' in a or \'DriverSeat 讨论协议\' in a for a in argv)\n    prompt = stdin\nelif preset == \'opencode\':\n    assert argv[0] == \'run\'\n    prompt = argv[1]\n    assert not stdin\nelse:\n    flag = \'-p\' if \'-p\' in argv else \'--print\'\n    prompt = argv[argv.index(flag) + 1]\n    assert not stdin\nwith Path(os.environ[\'STUB_CAPTURE\']).open(\'a\', encoding=\'utf-8\') as stream:\n    stream.write(json.dumps({\'preset\': preset, \'argv\': argv, \'stdin\': stdin,\n                             \'prompt\': prompt, \'cwd\': os.getcwd(),\n                             \'codex_home\': os.environ.get(\'CODEX_HOME\'),\n                             \'claude_home\': os.environ.get(\'CLAUDE_CONFIG_DIR\'),\n                             \'pythonutf8\': os.environ.get(\'PYTHONUTF8\'),\n                             \'pythonioencoding\': os.environ.get(\'PYTHONIOENCODING\')}, ensure_ascii=False) + \'\\n\')\nprint(\'[[SUMMARY]]假助手确认收到。[[/SUMMARY]]\')\nprint(\'[[BRIEF]]按输入讨论。[[/BRIEF]]\')\nprint(\'[[STATE]]已定：\\n- 已验证\\n未定：无[[/STATE]]\')\nif \'已到驾驶位轮次上限\' in prompt:\n    print(\'[[CONCLUDE]]\\n[[CONCLUSION]]假助手讨论完成。[[/CONCLUSION]]\')\n\nif \'只把背景资料中的讨论结论拆成行动项\' in prompt:\n    print(\'- [ ] 核对中文账号的行动项\')\n'
+STUB_DRIVER_PY = '#!/usr/bin/env python3\n"""Deterministic protocol-compliant driver; never contacts a service."""\nimport sys\n\nif \'--version\' in sys.argv:\n    print(\'DriverSeat stub driver 1.0\')\n    raise SystemExit(0)\nprompt = sys.argv[-1]\nopening = \'人的题目：\' in prompt\nfinal = \'已到驾驶位轮次上限\' in prompt\nprint(\'[[SUMMARY]]同意以可复现测试验证方案；反对凭感觉验收；提出先跑通再收敛。[[/SUMMARY]]\')\nprint(\'测试驾驶员（驾驶位）：已读给定状态，擅长梳理需求；本次仅输出文字，不使用工具。\')\nif opening:\n    print(\'[[BRIEF]]用一场无网络讨论验证桌面后端和结论产物。[[/BRIEF]]\')\nprint(\'我们使用确定性的本地样例，确认每棒摘要保留且原文完整。\')\nif final or not opening:\n    print(\'[[CONCLUDE]]\\n[[CONCLUSION]]\\n# 冒烟讨论结论\\n\\n- 已定：保留原文，同时提供简短摘要。\\n- 已定：使用本地测试验证全链路。\\n- 未解：真实桌面显示需人工验收。\\n[[/CONCLUSION]]\')\n    print(\'[[STATE]]\\n已定：\\n- 摘要与原文并存\\n- 本地全链路验证\\n未定：无\\n下一步：人工检查窗口\\n[[/STATE]]\')\nelse:\n    print(\'[[STATE]]\\n已定：\\n- 使用本地样例\\n未定：\\n- 执行方是否同意\\n下一步：请执行方核对方案\\n[[/STATE]]\')\n'
+STUB_MODELS_PY = '"""Three catalog CLI fixtures, routed by the test\'s subprocess adapter."""\nimport json\nimport sys\n\nagent, *args = sys.argv[1:]\nif args == [\'--version\']:\n    print(\'stub-models 1.5\')\nelif agent == \'codex\' and args == [\'debug\', \'models\']:\n    print(json.dumps({\'models\': [\n        {\'slug\': \'gpt-test\', \'display_name\': \'GPT Test\', \'supported_reasoning_levels\': [{\'effort\': \'low\'}, {\'effort\': \'high\'}]},\n        {\'slug\': \'gpt-small\', \'display_name\': \'GPT Small\', \'supported_reasoning_levels\': [{\'effort\': \'medium\'}]}]}))\nelif agent == \'agy\' and args == [\'models\']:\n    print(\'Fetching available models...\\ngemini-test-high\\tGemini Test (High)\\ngemini-test-low\\tGemini Test (Low)\')\nelif agent == \'opencode\' and args == [\'models\']:\n    print(\'provider/one\\nprovider/two\')\nelse:\n    print(\'catalog unavailable\', file=sys.stderr)\n    sys.exit(1)\n'
+STUB_PREMISE_PY = '#!/usr/bin/env python3\n"""Deterministic v1.6 premise-block test stub; records every prompt and evolves premise blocks."""\nimport json\nimport os\nfrom pathlib import Path\nimport sys\n\nif \'--version\' in sys.argv:\n    print(\'DriverSeat v1.6 premise stub\')\n    raise SystemExit(0)\n\nagent_tag = sys.argv[1]\nprompt = sys.argv[-1]\ncapture = os.environ.get(\'PREMISE_CAPTURE\')\nif capture:\n    with Path(capture).open(\'a\', encoding=\'utf-8\') as stream:\n        stream.write(json.dumps({\'agent\': agent_tag, \'prompt\': prompt, \'cwd\': os.getcwd()}, ensure_ascii=False) + \'\\n\')\n\nif \'任务正文：\' in prompt:\n    print(\'[[SUMMARY]]已按前提块执行单轮核查并更新待核项。[[/SUMMARY]]\')\n    print(f\'{agent_tag}（执行方）：已读当前前提块。\')\n    print(\'[[PREMISE]]\')\n    print(\'## 事项归属\')\n    print(\'- 独立测试事项，归属单方核算\')\n    print(\'## 金额/期限/目标\')\n    print(\'- 预算 1000 元，期限 3 个月，目标验证归档\')\n    print(\'## 已定结论\')\n    print(\'- 已确认采用单独核算口径\')\n    print(\'## 未决分歧\')\n    print(\'- 暂无\')\n    print(\'## 已推翻说法\')\n    print(\'- 旧说法“合并到总账户”已推翻\')\n    print(\'## 数据时点与来源\')\n    print(\'- 2026-01-15 本地测试记录\')\n    print(\'## 待核项\')\n    print(\'- 暂无\')\n    print(\'[[/PREMISE]]\')\n    raise SystemExit(0)\n\nis_driver = \'（驾驶位）。\' in prompt\nopening = \'人的题目：\' in prompt\nfinal = \'已到驾驶位轮次上限\' in prompt\n\nif not is_driver:\n    print(\'[[SUMMARY]]已读完整前提块，确认归属无误并提出核实数据时点。[[/SUMMARY]]\')\n    print(f\'{agent_tag}（执行方）：已读当前前提块，支持单独核算，建议把回撤阈值确认后移出待核项。\')\n    raise SystemExit(0)\n\nif opening:\n    print(\'[[SUMMARY]]整理开场前提块，确认独立归属并移入已推翻旧说法。[[/SUMMARY]]\')\n    print(f\'{agent_tag}（驾驶位）：已读当前前提块，开启第 1 轮。\')\n    print(\'[[BRIEF]]围绕给定前提块验证多轮更新与归档。[[/BRIEF]]\')\n    print(\'[[PREMISE]]\')\n    print(\'## 事项归属\')\n    print(\'- 独立账户（单独核算，不并入主组合）\')\n    print(\'## 金额/期限/目标\')\n    print(\'- 预算 500 元，期限 6 个月，目标稳健保本\')\n    print(\'## 已定结论\')\n    print(\'- 严禁与主组合混合计算\')\n    print(\'## 未决分歧\')\n    print(\'- 流动性档位尚未最终敲定\')\n    print(\'## 已推翻说法\')\n    print(\'- 旧说法“属于本人主组合仓位”已推翻\')\n    print(\'## 数据时点与来源\')\n    print(\'- 2026-01-15 讨论首轮核对\')\n    print(\'## 待核项\')\n    print(\'- [待核] 最大可接受回撤阈值待确认\')\n    print(\'[[/PREMISE]]\')\n    if final:\n        print(\'[[CONCLUDE]]\')\n        print(\'[[CONCLUSION]]\\n# 首轮收尾结论\\n\\n- 已按独立账户口径收尾。\\n[[/CONCLUSION]]\')\nelse:\n    tag = \'续聊换席位\' if \'换席位\' in prompt or agent_tag in (\'claude\', \'gemini\') else \'第二轮收敛\'\n    print(f\'[[SUMMARY]]{tag}：前提块已更新，分歧收敛并输出最终结论。[[/SUMMARY]]\')\n    print(f\'{agent_tag}（驾驶位）：已读当前前提块与执行方回应，完成 {tag}。\')\n    print(\'[[PREMISE]]\')\n    print(\'## 事项归属\')\n    print(\'- 独立账户（单独核算，不并入主组合）\')\n    print(\'## 金额/期限/目标\')\n    print(\'- 预算 500 元，期限 6 个月，目标稳健保本（回撤上限 1%）\')\n    print(\'## 已定结论\')\n    print(\'- 严禁与主组合混合计算\')\n    print(f\'- {tag}已核实流动性与回撤红线（由 {agent_tag} 确认）\')\n    print(\'## 未决分歧\')\n    print(\'- 暂无\')\n    print(\'## 已推翻说法\')\n    print(\'- 旧说法“属于本人主组合仓位”已推翻\')\n    print(\'## 数据时点与来源\')\n    print(f\'- 2026-01-15 {agent_tag} 核对更新\')\n    print(\'## 待核项\')\n    print(\'- 暂无\')\n    print(\'[[/PREMISE]]\')\n    print(\'[[CONCLUDE]]\')\n    print(f\'[[CONCLUSION]]\\n# {tag}结论\\n\\n- 归属：独立账户。\\n- 由 {agent_tag} 依据完整前提块完成定稿。\\n[[/CONCLUSION]]\')\n'
+
+
+def _write_stub(folder, name, source):
+    path = Path(folder) / name
+    path.write_text(source, encoding="utf-8")
+    return str(path)
+
+
 def verify_v13():
     with tempfile.TemporaryDirectory(prefix='driverseat-v13-') as folder:
         root = Path(folder)
         capture = root / 'capture.jsonl'
+        stub_preset_path = _write_stub(root, 'stub_preset.py', STUB_PRESET_PY)
+        stub_driver_path = _write_stub(root, 'stub_driver.py', STUB_DRIVER_PY)
         env = {'PATH': os.environ.get('PATH', ''), 'STUB_CAPTURE': str(capture),
                'CODEX_HOME': str(root / 'fake-codex')}
         for key in driverseat.AGENT_PRESETS:
@@ -33,7 +47,7 @@ def verify_v13():
 
         def run_stub(command, **kwargs):
             assert command[0] == sys.executable
-            return real_run([sys.executable, str(desktop / 'tests/stub_preset.py'),
+            return real_run([sys.executable, stub_preset_path,
                              current[0], *command[1:]], **kwargs)
 
         def records():
@@ -139,7 +153,7 @@ def verify_v13():
             "import driverseat\n"
             "real_run = subprocess.run\n"
             "def run_stub(command, **kwargs):\n"
-            f"    return real_run([sys.executable, {str(desktop / 'tests/stub_preset.py')!r}, 'codex', *command[1:]], **kwargs)\n"
+            f"    return real_run([sys.executable, {stub_preset_path!r}, 'codex', *command[1:]], **kwargs)\n"
             "driverseat.subprocess.run = run_stub\n"
             "raise SystemExit(driverseat.main())\n", encoding='utf-8')
         configured = Backend(root=root / 'configured', settings_path=root / 'configured-settings.json', environ=env)
@@ -165,7 +179,7 @@ def verify_v13():
         backend = Backend(root=root / 'tables', settings_path=root / 'settings.json', environ=env)
         assert not backend.save_custom_agent('Empty', '')['ok']
         assert not backend.save_custom_agent('Missing placeholder', 'binary')['ok']
-        template = json.dumps([sys.executable, str(desktop / 'tests/stub_driver.py'), '{prompt}'])
+        template = json.dumps([sys.executable, stub_driver_path, '{prompt}'])
         custom = backend.save_custom_agent('自定义 <测试>', template)
         assert custom['ok'], custom
         key = custom['agent']['agent']
@@ -241,6 +255,7 @@ def verify_v14():
 
     with tempfile.TemporaryDirectory(prefix='driverseat-v14-') as folder:
         root = Path(folder)
+        stub_preset_path = _write_stub(root, 'stub_preset.py', STUB_PRESET_PY)
         env = {'PATH': os.environ.get('PATH', ''), 'STUB_CAPTURE': str(root / 'capture.jsonl'),
                'DRIVERSEAT_CODEX_BIN': sys.executable, 'DRIVERSEAT_AGY_BIN': sys.executable,
                'DRIVERSEAT_CLAUDE_BIN': sys.executable}
@@ -323,7 +338,7 @@ def verify_v14():
             'import driverseat\n'
             'real_run = subprocess.run\n'
             'def run_stub(command, **kwargs):\n'
-            f'    return real_run([sys.executable, {str(desktop / "tests/stub_preset.py")!r}, ("claude" if "--dangerously-skip-permissions" in command else "codex"), *command[1:]], **kwargs)\n'
+            f'    return real_run([sys.executable, {stub_preset_path!r}, ("claude" if "--dangerously-skip-permissions" in command else "codex"), *command[1:]], **kwargs)\n'
             'driverseat.subprocess.run = run_stub\n'
             'raise SystemExit(driverseat.main())\n', encoding='utf-8')
         capture = root / 'capture.jsonl'
@@ -435,7 +450,7 @@ def verify_v15():
     real_run = subprocess.run
     with tempfile.TemporaryDirectory(prefix='driverseat-v15-') as folder:
         env = {'PATH': '', 'HTTPS_PROXY': 'http://127.0.0.1:2080'}
-        fixture = str(desktop / 'tests/stub_models.py')
+        fixture = _write_stub(folder, 'stub_models.py', STUB_MODELS_PY)
         for agent in ('codex', 'agy', 'antigravity', 'opencode'):
             key = driverseat.canonical_agent(agent)
             env[f'DRIVERSEAT_{key.upper()}_BIN'] = sys.executable
@@ -497,8 +512,195 @@ def verify_v15():
     print('V1.5 CHECKS OK: three real CLI catalog fixtures, alias, failure/timeout isolation, UTF-8/proxy, builtin/none, malformed/empty output, 200 limit, error truncation, app passthrough, CMD override')
 
 
+def verify_v16():
+    with tempfile.TemporaryDirectory(prefix='driverseat-v16-') as folder:
+        root = Path(folder)
+        capture = root / 'premise-capture.jsonl'
+        stub = _write_stub(root, 'stub_premise.py', STUB_PREMISE_PY)
+        env = {'PATH': os.environ.get('PATH', ''), 'PREMISE_CAPTURE': str(capture)}
+        for key in ('codex', 'agy', 'claude', 'gemini'):
+            env[f'DRIVERSEAT_{key.upper()}_BIN'] = sys.executable
+            env[f'DRIVERSEAT_{key.upper()}_CMD'] = json.dumps([sys.executable, stub, key, '{prompt}'])
+        backend = Backend(root=root / 'tables', settings_path=root / 'settings.json', environ=env)
+
+        def records():
+            return [json.loads(line) for line in capture.read_text(encoding='utf-8').splitlines()] if capture.exists() else []
+
+        def wait_done():
+            deadline = time.monotonic() + 20
+            while backend._process is not None and time.monotonic() < deadline:
+                time.sleep(.05)
+            assert backend._process is None
+
+        # 1. Three built-in transfer prompt templates & fixed 7 sections.
+        tpl_resp = backend.premise_templates()
+        assert tpl_resp['ok']
+        assert tpl_resp['sections'] == list(driverseat.PREMISE_SECTIONS)
+        tpl_by_key = {t['key']: t for t in tpl_resp['templates']}
+        assert set(tpl_by_key) == {'general', 'finance', 'work'}
+        for tpl in tpl_by_key.values():
+            for sec in driverseat.PREMISE_SECTIONS:
+                assert f'## {sec}' in tpl['prompt'], (tpl['key'], sec)
+            assert '待核' in tpl['prompt']
+
+        # 2. Pasting external AI text -> structured draft marked unverified (never settled fact).
+        unstructured = backend.format_premise('这是一段从别家 AI 粘贴回来的未结构化记忆：预算大约 500 元，可能是独立账户。')
+        assert unstructured['ok']
+        for sec in driverseat.PREMISE_SECTIONS:
+            assert f'## {sec}' in unstructured['premise']
+        assert '[待核]' in unstructured['premise']
+        assert unstructured['stats']['has_unverified']
+        assert '预算大约 500 元' in unstructured['premise'].split('## 待核项', 1)[1]
+
+        structured_paste = backend.format_premise(
+            '## 事项归属\n- 本人主组合仓\n## 金额/期限/目标\n- 500 元，6 个月\n## 已定结论\n- 买高波动标的\n'
+        )
+        assert structured_paste['ok']
+        settled_section = structured_paste['premise'].split('## 已定结论', 1)[1].split('## 未决分歧', 1)[0]
+        assert '[待核] 买高波动标的' in settled_section, 'Pasted settled claims must be tagged unverified'
+
+        # File import -> premise draft (UTF-8 BOM supported, bad ext rejected).
+        import_md = root / 'pasted-memory.md'
+        import_md.write_text('\ufeff## 事项归属\n- 待核独立账户\n', encoding='utf-8')
+        with patch.object(backend, '_choose_files', return_value=[str(import_md)]):
+            imported = backend.import_premise_file()
+            assert imported['ok'] and imported['filename'] == 'pasted-memory.md'
+            assert '[待核]' in imported['premise'] and '待核独立账户' in imported['premise']
+        bad_file = root / 'bad.json'
+        bad_file.write_text('{}', encoding='utf-8')
+        with patch.object(backend, '_choose_files', return_value=[str(bad_file)]):
+            assert not backend.import_premise_file()['ok']
+
+        # 3. Pre-dispatch preview consistency (verbatim match + user edit preserved) + --context-file.
+        bg = backend.save_background(None, '理财背景', '背景参考材料文本')['background']
+        ctx_file = root / 'extra.md'
+        ctx_file.write_text('附加参考文件正文', encoding='utf-8')
+        preview = backend.preview_premise(
+            '500 元独立账户如何配置？',
+            structured_paste['premise'],
+            [bg['id']],
+            '补充材料正文',
+            [str(ctx_file)],
+        )
+        assert preview['ok'], preview
+        # Simulate user spotting wrong ownership in preview and fixing it before confirming!
+        edited_preview = preview['premise'].replace(
+            '- 本人主组合仓',
+            '- 独立代管账户（单独核算，不并入本人组合仓）',
+        ).replace(
+            '## 已推翻说法\n- 暂无',
+            '## 已推翻说法\n- 旧底稿误写为“本人主组合仓”，已修正',
+        )
+        before = len(records())
+        started = backend.start(
+            'codex', 'agy', '500 元独立账户如何配置？', 3, 'manual',
+            [bg['id']], '补充材料正文', [str(ctx_file)], None, None, edited_preview,
+        )
+        assert started['ok'], started
+        wait_done()
+        table_name = started['table']
+        table = backend.root / table_name
+        meta = read_json(table / 'desktop.json', {})
+        assert meta['returncode'] == 0, meta
+        calls = records()[before:]
+        assert len(calls) == 3  # Driver R1 -> Worker R1 -> Driver R2 (concludes)
+
+        # Preview content consistency: Turn 1 prompt AND archive v1 match the exact confirmed preview!
+        assert '## 当前前提块（整包）' in calls[0]['prompt']
+        assert edited_preview.strip() in calls[0]['prompt'], 'Turn 1 prompt must carry exact confirmed preview'
+        assert '背景参考材料文本' in calls[0]['prompt'] and '附加参考文件正文' in calls[0]['prompt']
+        assert '## 当前前提块（整包）' in calls[1]['prompt']
+        assert '独立账户（单独核算，不并入主组合）' in calls[1]['prompt'], 'Worker must receive Round 1 updated premise'
+        assert '旧说法“属于本人主组合仓位”已推翻' in calls[1]['prompt']
+        assert '## 当前前提块（整包）' in calls[2]['prompt']
+
+        # 4. Premise update + immutable version archiving + snapshot visibility.
+        final_premise = (table / 'premise.md').read_text(encoding='utf-8')
+        assert '第二轮收敛已核实流动性与回撤红线' in final_premise
+        for sec in driverseat.PREMISE_SECTIONS:
+            assert f'## {sec}' in final_premise
+        archives = driverseat.list_premise_archives(table)
+        assert len(archives) == 2, f'Expected 2 archived premise versions, got {len(archives)}'
+        assert archives[0]['file'] == 'premise-v001.md' and archives[0]['text'] == edited_preview
+        assert archives[1]['file'] == 'premise-v002.md' and '讨论首轮核对' in archives[1]['text']
+        snap = backend.snapshot(table_name)
+        assert snap['ok'] and snap['premise'] == final_premise
+        assert len(snap['premise_archives']) == 2
+        assert any(c['kind'] == 'round' and c.get('is_premise') and '已定' in c['changes'] for c in snap['cards'])
+
+        # 5. Seat switch on existing table (resume_table): completely new agents receive full premise!
+        resume_preview = backend.preview_premise(table_name=table_name)
+        assert resume_preview['ok'] and resume_preview['premise'] == final_premise
+        before_resume = len(records())
+        resumed = backend.resume_table(
+            table_name, 'claude', 'gemini', 1, 'manual', None, resume_preview['premise'],
+        )
+        assert resumed['ok'], resumed
+        wait_done()
+        resume_meta = read_json(table / 'desktop.json', {})
+        assert resume_meta['returncode'] == 0, resume_meta
+        resume_calls = records()[before_resume:]
+        assert [c['agent'] for c in resume_calls] == ['gemini', 'claude']
+        for call in resume_calls:
+            assert '## 当前前提块（整包）' in call['prompt']
+            assert '独立账户（单独核算，不并入主组合）' in call['prompt']
+            assert '旧说法“属于本人主组合仓位”已推翻' in call['prompt']
+            assert '背景参考材料文本' in call['prompt'], 'Context files preserved across seat switch'
+        assert resume_preview['premise'].strip() in resume_calls[0]['prompt']
+        updated_after_resume = (table / 'premise.md').read_text(encoding='utf-8')
+        assert '由 claude 确认' in updated_after_resume
+        archives_after = driverseat.list_premise_archives(table)
+        assert len(archives_after) == 3 and archives_after[2]['text'] == final_premise
+        snap_after = backend.snapshot(table_name)
+        assert len(snap_after['seat_history']) == 2
+        assert snap_after['seat_history'][1]['driver'] == 'claude' and snap_after['seat_history'][1]['worker'] == 'gemini'
+
+        # 6. New conversation carrying Premise Block with new seats (zero seat memory needed).
+        before_new = len(records())
+        new_table_res = backend.start(
+            'gemini', 'claude', '带着上一桌前提开启新讨论', 1, 'manual',
+            None, '', None, None, None, updated_after_resume,
+        )
+        assert new_table_res['ok'], new_table_res
+        wait_done()
+        new_calls = records()[before_new:]
+        assert new_calls[0]['agent'] == 'gemini'
+        assert updated_after_resume.strip() in new_calls[0]['prompt']
+
+        # 7. CLI call --premise-file, round-close --premise, and legacy table read-only compatibility.
+        cli_table = root / 'cli-premise-table'
+        driverseat.init_table(cli_table)
+        pfile = root / 'cli-p.md'
+        pfile.write_text(edited_preview, encoding='utf-8')
+        with patch.dict(os.environ, env, clear=False), redirect_stdout(io.StringIO()):
+            assert driverseat.call_worker(cli_table, 'claude', '单轮验证前提更新', premise_file=pfile) == 0
+        assert '已确认采用单独核算口径' in (cli_table / 'premise.md').read_text(encoding='utf-8')
+        assert len(driverseat.list_premise_archives(cli_table)) == 1
+        assert driverseat.list_premise_archives(cli_table)[0]['text'] == edited_preview
+
+        next_p = root / 'round-close-p.md'
+        next_p.write_text(updated_after_resume, encoding='utf-8')
+        with redirect_stdout(io.StringIO()):
+            driverseat.close_round(cli_table, premise_file=next_p)
+        assert len(driverseat.list_premise_archives(cli_table)) == 2
+        assert (cli_table / 'premise.md').read_text(encoding='utf-8') == updated_after_resume
+
+        # Legacy table without premise.md: read-only preview & snapshot must not modify table.
+        legacy_dir = backend.root / 'legacy-v15'
+        driverseat.init_table(legacy_dir)
+        seat = driverseat.load_seat(legacy_dir)
+        seat.update({'当前任务': '旧桌题目', '状态': '已完成', '当前总结卡': '已定：\n- 旧结论\n未定：\n- 旧分歧\n'})
+        driverseat.save_seat(legacy_dir, seat)
+        legacy_snap = backend.snapshot('legacy-v15')
+        assert legacy_snap['ok'] and legacy_snap['premise'] == '' and not (legacy_dir / 'premise.md').exists()
+        legacy_preview = backend.preview_premise(table_name='legacy-v15')
+        assert legacy_preview['ok'] and '旧结论' in legacy_preview['premise'] and '旧分歧' in legacy_preview['premise']
+        assert not (legacy_dir / 'premise.md').exists(), 'Preview must remain read-only on legacy tables'
+    print('V1.6 CHECKS OK: 3 templates, draft unverified marking, preview verbatim/edit consistency, round update & immutable archives, seat-switch resume & new table resend, CLI call/round-close, legacy read-only compatibility')
+
+
 if __name__ == '__main__':
-    runpy.run_path(str(desktop / 'test_smoke.py'), run_name='__main__')
     verify_v13()
     verify_v14()
     verify_v15()
+    verify_v16()
