@@ -22,6 +22,27 @@ from detect import detect_agents, launch_account_login, AGENT_PRESETS
 
 ENGINE = (Path(sys._MEIPASS) if getattr(sys, "frozen", False)
           else Path(__file__).resolve().parent.parent) / "driverseat.py"
+try:
+    from driverseat import (
+        PREMISE_SECTIONS,
+        TRANSFER_TEMPLATES,
+        build_initial_premise,
+        format_premise_draft,
+        list_premise_archives,
+        premise_stats,
+        read_premise,
+    )
+except ModuleNotFoundError:
+    sys.path.insert(0, str(ENGINE.parent))
+    from driverseat import (
+        PREMISE_SECTIONS,
+        TRANSFER_TEMPLATES,
+        build_initial_premise,
+        format_premise_draft,
+        list_premise_archives,
+        premise_stats,
+        read_premise,
+    )
 MEDIA_TYPES = {
     **dict.fromkeys((".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"), "图片"),
     **dict.fromkeys((".mp4", ".mov", ".webm", ".mkv", ".avi"), "视频"),
@@ -82,23 +103,23 @@ def write_json(path, value):
 
 
 def state_counts(text):
-    """Count list entries in 已定/未定 sections; never invent a quality score."""
+    """Count list entries in 已定(结论)/未定(分歧) sections; never invent a quality score."""
     counts = {"已定": 0, "未定": 0}
     section = None
     seen = False
     for line in text.splitlines():
         clean = re.sub(r"^[\s#>*-]+", "", line).replace("**", "").strip()
-        heading = re.match(r"^(已定|未定)(?:事项)?\s*[:：]?(.*)$", clean)
+        heading = re.match(r"^(已定(?:事项|结论)?|未定(?:事项)?|未决分歧)\s*[:：]?(.*)$", clean)
         if heading:
-            section = heading[1]
+            section = "已定" if heading[1].startswith("已定") else "未定"
             seen = True
             tail = heading[2].strip()
-            if tail and tail not in ("无", "无。", "暂无", "0", "（无）"):
+            if tail and tail not in ("无", "无。", "暂无", "暂无。", "0", "（无）", "（暂无）"):
                 counts[section] += 1
-        elif re.match(r"^(下一步|待办|行动)", clean):
+        elif re.match(r"^(下一步|待办|行动|事项归属|金额/期限/目标|已推翻说法|数据时点与来源|待核项)", clean):
             section = None
         elif section and re.match(r"^\s*(?:[-*•]|\d+[.)、])\s*\S", line):
-            if clean not in ("无", "无。", "暂无", "（无）"):
+            if clean not in ("无", "无。", "暂无", "暂无。", "（无）", "（暂无）"):
                 counts[section] += 1
     return counts if seen else None
 
@@ -194,7 +215,7 @@ class Backend:
         if self.proxy.strip():
             for key in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
                 env[key] = self.proxy.strip()
-            # agy（Go 客户端）经 HTTP 代理连谷歌需关 HTTP/2，否则握手失败（公司电脑实测）。
+            # agy（Go 客户端）经 HTTP 代理连接时需关 HTTP/2，否则握手可能失败。
             env.setdefault("GODEBUG", "http2client=0")
         return env
 
@@ -463,8 +484,92 @@ class Backend:
         return {"ok": True, "files": files}
 
     @api_method
+    def premise_templates(self):
+        return {
+            "ok": True,
+            "templates": list(TRANSFER_TEMPLATES.values()),
+            "sections": list(PREMISE_SECTIONS),
+        }
+
+    @api_method
+    def format_premise(self, raw_text, source_label="外部搬运底稿"):
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            raise ValueError("请先粘贴或输入前提内容。")
+        draft = format_premise_draft(raw_text, source_label=source_label or "外部搬运底稿")
+        return {"ok": True, "premise": draft, "stats": premise_stats(draft)}
+
+    @api_method
+    def import_premise_file(self):
+        paths = self._choose_files(("文本 (*.txt;*.md)",), False)
+        if not paths:
+            return {"ok": True, "cancelled": True}
+        path = Path(paths[0])
+        if path.suffix.lower() not in (".txt", ".md"):
+            raise ValueError("前提导入只支持 .txt / .md。")
+        content = path.read_text(encoding="utf-8").lstrip("\ufeff")
+        if not content.strip():
+            raise ValueError("所选前提文件为空。")
+        draft = format_premise_draft(content, source_label=f"导入文件 {path.name}")
+        return {"ok": True, "premise": draft, "filename": path.name, "stats": premise_stats(draft)}
+
+    def _legacy_seat_summary(self, table):
+        text = read_text(table / "seat.md")
+        _, marker, summary = text.partition("## 当前总结卡\n")
+        return summary if marker else ""
+
+    @api_method
+    def preview_premise(self, topic="", premise_draft="", background_ids=None,
+                        material="", material_files=None, table_name=None):
+        if table_name:
+            table = self._table(table_name)
+            info = self._seat(table)
+            if premise_draft and premise_draft.strip():
+                premise = build_initial_premise(topic=info["topic"], premise_draft=premise_draft)
+            else:
+                existing = read_premise(table)
+                if existing.strip():
+                    premise = existing
+                else:
+                    premise = build_initial_premise(
+                        topic=info["topic"],
+                        legacy_summary=self._legacy_seat_summary(table),
+                    )
+            return {
+                "ok": True,
+                "premise": premise,
+                "stats": premise_stats(premise),
+                "topic": info["topic"],
+                "source": "table",
+            }
+        if not isinstance(topic, str) or not topic.strip():
+            raise ValueError("请先填写讨论题目。")
+        _, material_names = assemble_material(material or "", material_files or [])
+        saved_backgrounds = {item["id"]: item for item in read_json(self.backgrounds_path, [])}
+        selected_backgrounds = []
+        for identifier in dict.fromkeys(background_ids or []):
+            if identifier not in saved_backgrounds:
+                raise ValueError("所选背景已不存在，请重新选择。")
+            selected_backgrounds.append(saved_backgrounds[identifier])
+        mat_labels = [m["name"] for m in material_names]
+        if material and material.strip():
+            mat_labels.append("粘贴补充材料")
+        premise = build_initial_premise(
+            topic=topic.strip(),
+            premise_draft=premise_draft or "",
+            background_names=[b["name"] for b in selected_backgrounds],
+            material_names=mat_labels,
+        )
+        return {
+            "ok": True,
+            "premise": premise,
+            "stats": premise_stats(premise),
+            "topic": topic.strip(),
+            "source": "draft" if (premise_draft and premise_draft.strip()) else "generated",
+        }
+
+    @api_method
     def start(self, driver, worker, topic, max_rounds=None, round_mode=None, background_ids=None,
-              material="", material_files=None, attachments=None, seat_options=None):
+              material="", material_files=None, attachments=None, seat_options=None, premise_text=None):
         with self._mutex:
             if self._process is not None or self._action_jobs:
                 raise ValueError("已有讨论或清单拆分正在进行。")
@@ -498,14 +603,24 @@ class Backend:
             if driver not in available or worker not in available:
                 raise ValueError("所选助手暂不可用，请重新检测或安装后再试。")
             choices = self._seat_options(seat_options, driver, worker)
+            mat_labels = [m["name"] for m in material_names]
+            if material and material.strip():
+                mat_labels.append("粘贴补充材料")
+            initial_premise = build_initial_premise(
+                topic=topic.strip(),
+                premise_draft=premise_text or "",
+                background_names=[b["name"] for b in selected_backgrounds],
+                material_names=mat_labels,
+            )
             self.root.mkdir(parents=True, exist_ok=True)
             name = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
             table = self.root / name
             table.mkdir()
             try:
                 context_files = []
-                if selected_backgrounds or material_text:
-                    (table / "context").mkdir()
+                (table / "context").mkdir()
+                premise_path = table / "context" / "premise-initial.md"
+                premise_path.write_text(initial_premise, encoding="utf-8")
                 for index, item in enumerate(selected_backgrounds, 1):
                     path = table / "context" / f"background-{index}.md"
                     path.write_text(f"# {item['name']}\n\n{item['content']}", encoding="utf-8")
@@ -521,24 +636,117 @@ class Backend:
                     target = table / "attachments" / f"{index}-{source.name}"
                     shutil.copy2(source, target)
                     media_info.append({"path": target.relative_to(table).as_posix(), "type": kind})
-                meta = {"topic": topic.strip(), "created": datetime.now(timezone.utc).isoformat(),
+                created = datetime.now(timezone.utc).isoformat()
+                meta = {"topic": topic.strip(), "created": created,
                         "driver": driver, "worker": worker, "timings": [], "stopped": False,
                         "returncode": None, "output": "", "max_rounds": rounds, "round_mode": mode,
                         "backgrounds": [{"id": b["id"], "name": b["name"]} for b in selected_backgrounds],
                         "materials": material_names, "attachments": media_info,
                         "seat_options": choices,
+                        "seat_history": [{"ts": created, "driver": driver, "worker": worker,
+                                          "seat_options": choices, "action": "start"}],
                         "agent_commands": {a["agent"]: a["command"] for a in self._custom_agents()
                                            if a["agent"] in (driver, worker)}}
                 write_json(table / "desktop.json", meta)
                 options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
                 started = time.monotonic()
                 process = subprocess.Popen(self._command("run", table, "--driver", driver, "--worker", worker,
-                                           f"--topic={topic.strip()}", "--max-rounds", rounds, *context_files),
+                                           f"--topic={topic.strip()}", "--max-rounds", rounds,
+                                           "--premise-file", str(premise_path), *context_files),
                                            env=self._env(meta), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                            text=True, encoding="utf-8", errors="replace", **options)
             except BaseException:
                 shutil.rmtree(table, ignore_errors=True)
                 raise
+            self._process, self.active_table = process, table
+            self._thread = threading.Thread(target=self._watch, args=(process, table, meta, started), daemon=True)
+            self._thread.start()
+            return {"ok": True, "table": name}
+
+    @api_method
+    def resume_table(self, name, driver, worker, extra_rounds=None, round_mode=None,
+                     seat_options=None, premise_text=None):
+        with self._mutex:
+            if self._process is not None or self._action_jobs:
+                raise ValueError("已有讨论或清单拆分正在进行。")
+            table = self._table(name)
+            info = self._seat(table)
+            mode = round_mode or ("auto" if extra_rounds is None else "manual")
+            if mode not in ("auto", "manual"):
+                raise ValueError("请选择自动或手动轮次。")
+            if mode == "auto":
+                add_rounds = 10
+            else:
+                if (isinstance(extra_rounds, bool) or not isinstance(extra_rounds, (int, float))
+                        or not 1 <= extra_rounds <= 100 or int(extra_rounds) != extra_rounds):
+                    raise ValueError("续聊轮次请填写 1 到 100 的整数。")
+                add_rounds = int(extra_rounds)
+            self.agents = self._detect_agents()
+            available = {a["agent"] for a in self.agents if a["found"]}
+            if driver not in available or worker not in available:
+                raise ValueError("所选助手暂不可用，请重新检测或安装后再试。")
+            choices = self._seat_options(seat_options, driver, worker)
+            topic = info["topic"]
+            if not topic.strip():
+                raise ValueError("原讨论题目为空，无法续聊。")
+            log_text = read_text(table / "log.md")
+            completed_drivers = sum(1 for m in ENTRY.finditer(log_text) if m[2].endswith("（驾驶位）"))
+            target_max_rounds = completed_drivers + add_rounds
+            if premise_text and premise_text.strip():
+                resume_premise = build_initial_premise(topic=topic, premise_draft=premise_text)
+            else:
+                existing = read_premise(table)
+                resume_premise = existing if existing.strip() else build_initial_premise(
+                    topic=topic, legacy_summary=self._legacy_seat_summary(table)
+                )
+            context_dir = table / "context"
+            context_dir.mkdir(exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+            premise_path = context_dir / f"premise-resume-{stamp}.md"
+            premise_path.write_text(resume_premise, encoding="utf-8")
+            context_files = []
+            for path in sorted(context_dir.glob("background-*.md")):
+                context_files.extend(["--context-file", str(path)])
+            if (context_dir / "material.md").is_file():
+                context_files.extend(["--context-file", str(context_dir / "material.md")])
+            meta = read_json(table / "desktop.json", {})
+            now = datetime.now(timezone.utc).isoformat()
+            history = list(meta.get("seat_history", []))
+            if not history and meta.get("driver"):
+                history.append({"ts": meta.get("created", ""), "driver": meta.get("driver"),
+                                "worker": meta.get("worker"), "seat_options": meta.get("seat_options", {}),
+                                "action": "start"})
+            history.append({"ts": now, "driver": driver, "worker": worker,
+                            "seat_options": choices, "action": "resume"})
+            agent_commands = dict(meta.get("agent_commands", {}))
+            for custom in self._custom_agents():
+                if custom["agent"] in (driver, worker):
+                    agent_commands[custom["agent"]] = custom["command"]
+            meta.update({
+                "topic": topic,
+                "created": meta.get("created") or now,
+                "driver": driver,
+                "worker": worker,
+                "timings": list(meta.get("timings", [])),
+                "stopped": False,
+                "returncode": None,
+                "output": "",
+                "max_rounds": target_max_rounds,
+                "round_mode": mode,
+                "seat_options": choices,
+                "seat_history": history,
+                "agent_commands": agent_commands,
+            })
+            write_json(table / "desktop.json", meta)
+            options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+            started = time.monotonic()
+            process = subprocess.Popen(
+                self._command("run", table, "--driver", driver, "--worker", worker,
+                              f"--topic={topic}", "--max-rounds", target_max_rounds,
+                              "--premise-file", str(premise_path), "--continue-discussion", *context_files),
+                env=self._env(meta), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, encoding="utf-8", errors="replace", **options,
+            )
             self._process, self.active_table = process, table
             self._thread = threading.Thread(target=self._watch, args=(process, table, meta, started), daemon=True)
             self._thread.start()
@@ -694,9 +902,11 @@ class Backend:
                           "seconds": timings[speech_count] if speech_count < len(timings) else None,
                           "summary": summary, "text": body})
             speech_count += 1
-            state = re.search(r"\[\[STATE\]\](.*?)\[\[/STATE\]\]", body, re.S)
-            if state:
-                counts = state_counts(state[1])
+            premise_match = re.findall(r"\[\[PREMISE\]\](.*?)\[\[/PREMISE\]\]", body, re.S)
+            state_match = re.findall(r"\[\[STATE\]\](.*?)\[\[/STATE\]\]", body, re.S)
+            card_text = premise_match[-1] if premise_match else (state_match[-1] if state_match else None)
+            if card_text is not None:
+                counts = state_counts(card_text)
                 changes = []
                 if counts:
                     for label in ("已定", "未定"):
@@ -706,11 +916,17 @@ class Backend:
                     else:
                         stagnant = 0
                     previous = counts
-                cards.append({"kind": "round", "text": state[1].strip(), "changes": " · ".join(changes),
+                cards.append({"kind": "round", "is_premise": bool(premise_match),
+                              "text": card_text.strip(), "changes": " · ".join(changes),
                               "warning": stagnant >= 1})
         info = self._seat(table)
+        premise_text = read_premise(table)
         info.update(ok=True, cards=cards, actions=read_json(table / "actions.json", []),
                     actions_busy=name in self._action_jobs, conclusion=read_text(table / "CONCLUSIONS.md"),
+                    premise=premise_text,
+                    premise_stats=premise_stats(premise_text) if premise_text else None,
+                    premise_archives=list_premise_archives(table),
+                    seat_history=meta.get("seat_history", []),
                     thinking="正在思考" if info["active"] else "",
                     progress={"round": speech_count // 2 + 1, "total": meta.get("max_rounds", 3),
                               "seat": "驾驶位" if speech_count % 2 == 0 else "执行方",
@@ -805,7 +1021,7 @@ def main():
     try:
         import webview
     except ImportError:
-        raise SystemExit("请先安装桌面依赖：python3 -m pip install -r requirements.txt")
+        raise SystemExit("请先安装桌面依赖：python3 -m pip install -r desktop/requirements.txt")
     backend = Backend()
     ui = (Path(sys._MEIPASS) if getattr(sys, "frozen", False)
           else Path(__file__).resolve().parent) / "ui.html"

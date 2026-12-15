@@ -17,6 +17,7 @@ label{font-size:12px;color:#52685e}input,select{height:36px;padding:5px 10px;bor
 .input-panel{padding:14px 24px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.input-panel summary{font-size:13px;color:#52685e}.shell{height:calc(100vh - 490px);min-height:370px;grid-template-columns:215px 1fr;border:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius);overflow:hidden}aside{background:var(--soft);padding:18px 12px}.toolbar{padding:12px 20px;background:var(--surface)}#content{padding:24px;background:#f8faf9}.empty{padding:48px 20px}.speech,.conclusion{border-radius:var(--radius);box-shadow:0 2px 8px #263e3605}.round{background:var(--soft);border-color:var(--line);border-radius:var(--radius)}#settings{padding:20px 24px;border:1px solid var(--line)}.conclusion pre,.conclusion code{background:var(--soft)}
 @media(max-width:1150px){.form{grid-template-columns:1fr 1fr}.form .topic{grid-column:1;grid-row:auto}.form>div:last-child{grid-column:2;margin-top:-52px}.shell{height:450px}.brand span{display:none}}
 @media(max-width:650px){body{padding:10px}header{padding:16px}.form{grid-template-columns:1fr}.form .topic,.form>div:last-child{grid-column:1;margin-top:0}.shell{grid-template-columns:145px 1fr}.brand h1{font-size:21px}.brand>div{gap:4px}.input-panel{padding:12px 16px}}
+.premise-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.premise-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.modal-backdrop{position:fixed;inset:0;background:#1c2d2780;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.modal-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;width:min(860px,100%);max-height:90vh;overflow:auto;box-shadow:0 12px 40px #16292233}.modal-card h2{margin:0 0 8px}.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.premise-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:960px;margin:0 auto 16px;overflow-wrap:anywhere}.premise-card h1{font-size:21px;margin-bottom:8px}.premise-card h2{font-size:15px;margin:14px 0 4px;color:#294b40}.premise-card blockquote{border-left:3px solid #d1a34b;background:#fdf8ec;margin:8px 0;padding:8px 12px;color:#7d5416;border-radius:6px}.archive-list{max-width:960px;margin:16px auto 0}
 </style>
 </head>
 <body>
@@ -35,11 +36,19 @@ label{font-size:12px;color:#52685e}input,select{height:36px;padding:5px 10px;bor
 </header>
 <section id="settings" hidden><div class="settings-fields"><label>代理地址（可留空）<input id="proxy" placeholder="http://127.0.0.1:7890"></label><label>讨论记录目录<input id="root"></label><button id="saveSettings">保存设置</button></div><div class="custom-editor"><h2>助手账号</h2><div id="accountList"></div><label>助手<select id="accountAgent"></select></label><label>账号名<input id="accountName" maxlength="64"></label><button id="addAccount">新增并登录</button><small>在打开的控制台中完成登录，再回到这里选择账号。</small></div><div class="custom-editor"><h2>自定义助手</h2><div id="customAgentList"></div><label>名称<input id="customAgentName"></label><label>命令模板<textarea id="customAgentCommand" rows="2" placeholder='例如：my-agent -p "{prompt}"'></textarea></label><small>模板必须含 {prompt}；含 Windows 路径时建议使用 JSON argv 数组，例如 ["C:\\Tools\\agent.exe", "-p", "{prompt}"]。直接启动程序，不经过 shell。</small><button id="addCustomAgent">新增助手</button></div><div class="background-editor"><h2>我的背景</h2>
  <button id="importBackground">从文件导入</button> <button id="pasteBackground">粘贴导入</button> <button id="newBackground">新建</button>
- <p id="transferPrompt">请把你记住的关于我的全部信息整理成一份清单输出，包括我的基本情况、偏好、正在做的事和重要决定，不要遗漏，不要评论。</p><button id="copyPrompt">复制搬运提示词</button>
+ <label>搬运提示词模板<select id="settingsTemplateSelect"><option value="general">通用 / 私密</option><option value="finance">财务</option><option value="work">工作</option></select></label>
+ <pre class="raw" id="transferPrompt"></pre><button id="copyPrompt">复制搬运提示词</button>
  <div id="backgroundList"></div><div id="backgroundEditor" hidden><label>名称<input id="backgroundName"></label><label>内容<textarea id="backgroundContent" rows="8" placeholder="将导出的清单整段粘贴在这里"></textarea></label><button id="saveBackground">保存背景</button> <button id="cancelBackground">取消</button></div>
  <small>背景库只保存在本机设置目录。勾选后，本场副本会进入讨论记录的 context/，分享记录时也会包含它。</small></div><div id="settingsInfo"></div><details id="errorDetails" hidden><summary>操作详情</summary><pre class="raw" id="errorDetailText"></pre></details><details id="diagnostics" hidden><summary>运行详情</summary><pre class="raw" id="diagnosticText"></pre></details></section>
 <div class="input-panel">
  <div id="backgroundChoices"></div>
+ <details id="premisePanel"><summary>前提块底稿与搬运提示词（三套模板一键复制，贴回即成待核初稿）</summary>
+  <div class="premise-bar"><small>搬运提示词（复制到别家 AI，整理后贴回）：</small><button id="copyTplGeneral" class="small">复制：通用 / 私密</button><button id="copyTplFinance" class="small">复制：财务</button><button id="copyTplWork" class="small">复制：工作</button></div>
+  <details id="templatePreviewBox"><summary>查看搬运提示词模板全文</summary><label>选择模板<select id="premiseTemplateSelect"><option value="general">通用 / 私密</option><option value="finance">财务</option><option value="work">工作</option></select></label><pre class="raw" id="templatePreviewText"></pre></details>
+  <label>前提块初稿（贴回别家 AI 清单、导入文件或手打；未核实内容标 [待核] 不作既定事实）<textarea id="premiseDraft" rows="6" placeholder="把别家 AI 按 7 栏整理的清单贴在这里，点击「整理为前提块初稿」；也可留空，点「开始讨论」后在派问前预览中核对或直接修改。"></textarea></label>
+  <div class="premise-actions"><button id="formatPremiseDraft" class="small">整理为前提块初稿</button><button id="importPremiseFile" class="small">从文件导入前提</button><button id="clearPremiseDraft" class="small">清空底稿</button></div>
+  <div id="premiseDraftStatus" class="muted">未填底稿时，开始前将自动生成 7 栏前提块初稿供你预览核对。</div>
+ </details>
  <details id="inputs"><summary>补充材料与附件</summary>
  <label>补充材料<textarea id="material" rows="4" placeholder="粘贴本场讨论需要参考的内容（材料总长最多 20,000 字）"></textarea></label>
  <button id="addMaterials">选择文本文件（.txt / .md，可多选）</button> <button id="clearMaterials">清空文本文件</button><div id="materialInfo" class="muted">材料共 0 字</div>
@@ -51,9 +60,21 @@ label{font-size:12px;color:#52685e}input,select{height:36px;padding:5px 10px;bor
 <div class="shell">
  <aside><div class="aside-title"><h2>历史讨论</h2><button id="new" class="small">新讨论</button></div><div id="history"></div></aside>
  <main>
-  <div class="toolbar"><div class="tabs" role="tablist"><button class="tab" id="processTab" role="tab" aria-selected="true">对话过程</button><button class="tab" id="conclusionTab" role="tab" aria-selected="false">结论</button></div><span id="status">准备就绪</span></div>
+  <div class="toolbar"><div class="tabs" role="tablist"><button class="tab" id="processTab" role="tab" aria-selected="true">对话过程</button><button class="tab" id="premiseTab" role="tab" aria-selected="false">前提块</button><button class="tab" id="conclusionTab" role="tab" aria-selected="false">结论</button></div><span id="status">准备就绪</span></div>
   <div id="seatHistory" hidden></div><div id="content" aria-live="polite"></div>
  </main>
+</div>
+
+<div id="premisePreviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewTitle" hidden>
+ <div class="modal-card">
+  <h2 id="previewTitle">派问前预览 · 核对完整前提块</h2>
+  <div id="previewMeta" class="muted"></div>
+  <div id="previewWarning" class="warning" hidden>底稿含「待核项」：请先核对事项归属、金额/期限/目标与数据时点，可直接编辑修正后再发送。</div>
+  <div id="previewPrivacy" class="warning" hidden>本场含个人背景，将随前提块一起发送给所选的两个助手。</div>
+  <label>本轮将整包发送的完整前提块（确认后发送，发送前可随时修改）<textarea id="premisePreviewText" rows="15"></textarea></label>
+  <div id="previewStats" class="muted"></div>
+  <div class="modal-actions"><button id="cancelDispatch">取消返回</button><button id="confirmDispatch" class="primary">确认并发送</button></div>
+ </div>
 </div>
 
 <div id="message" role="status"></div>
@@ -99,11 +120,51 @@ function seatSelections(){const result={};for(const id of ['driver','worker'])re
 
 
 let backgrounds=[], backgroundId=null, materialFiles=[], mediaFiles=[], materialValid=true, materialRevision=0;
+let premiseTemplates={
+ general:{key:'general',name:'通用 / 私密',prompt:'请把你记住的关于我的长期背景与当前重要事项，严格按以下 7 个固定栏目整理成一份前提底稿输出。要求：不要评论、不要给建议、不要脑补；凡是不确定、过期或靠推测的内容，一律放到「待核项」并标上 [待核]，不要写成既定事实。\n\n## 事项归属\n- 说明涉及谁的事、个人独立事项还是与他人/家庭共同事项、边界是什么。\n\n## 金额/期限/目标\n- 涉及的关键资源/预算、时间节点、核心目标与硬约束（如无写“暂无”）。\n\n## 已定结论\n- 我明确确认过、长期稳定或已拍板的原则、偏好与决定。\n\n## 未决分歧\n- 我仍在权衡的选项、尚未拿定的主意或存在的矛盾点。\n\n## 已推翻说法\n- 之前提过但已被我否决、修正或不再适用的旧前提/旧方案。\n\n## 数据时点与来源\n- 上述信息对应的大致时间点与来源（例如“对话自述，YYYY-MM”）。\n\n## 待核项\n- [待核] 列出你不确定是否仍有效、可能已变化或需要我再次确认的内容。'},
+ finance:{key:'finance',name:'财务',prompt:'请把你记住的关于当前财务/资金/投资讨论的全部背景前提，严格按以下 7 个固定栏目整理成一份前提底稿输出。要求：不要给投资建议、不要脑补数字；必须严格区分“谁的钱”以及“单独核算还是合并组合”；凡是不确定或时点不明的数字，一律放进「待核项」并标 [待核]。\n\n## 事项归属\n- 明确资金归属（本人自有 / 代管 / 共同资金等）、是否单独核算还是纳入整体组合、涉及的账户或范围边界。\n\n## 金额/期限/目标\n- 列出本金/预算/仓位金额、投资或使用期限、收益/流动性/风控目标及不可突破的底线。\n\n## 已定结论\n- 已明确拍板的资金规则、风控红线、排除项或已执行动作。\n\n## 未决分歧\n- 仍在比较的标的/配置方案、核心顾虑或待拍板的取舍。\n\n## 已推翻说法\n- 曾被误记、已证伪或已放弃的旧口径/旧假设（例如归属误判、过时方案）。\n\n## 数据时点与来源\n- 每项关键金额、比例、行情或账单数据的具体日期与来源（如“某年某月自述/账单/公开报价”）。\n\n## 待核项\n- [待核] 列出缺少时点、金额待复核、归属边界待确认或可能已变动的数据。'},
+ work:{key:'work',name:'工作',prompt:'请把你记住的关于我当前工作/项目/业务讨论的全部背景前提，严格按以下 7 个固定栏目整理成一份前提底稿输出。要求：不要评论、不要扩展方案、不要编造指标；请隐去不必要的敏感信息；凡是未确认的假设或可能过期的状态，一律放进「待核项」并标 [待核]。\n\n## 事项归属\n- 明确项目/任务归属（个人负责 / 团队协作 / 跨方对接）、决策权与协作边界、是独立任务还是组合项目的一部分。\n\n## 金额/期限/目标\n- 列出资源/预算/人力约束、关键里程碑与截止时间、核心交付目标与验收标准。\n\n## 已定结论\n- 已确认的需求范围、技术或业务口径、已冻结的方案与前提约束。\n\n## 未决分歧\n- 尚未收敛的方案分歧、风险争议、待决优先级或外部依赖。\n\n## 已推翻说法\n- 已被否决的旧思路、证伪的假设或已废弃的约束条件。\n\n## 数据时点与来源\n- 关键指标、进度、调研结论对应的日期与出处（如“YYYY-MM 复盘/文档/对话自述”）。\n\n## 待核项\n- [待核] 列出需要再次向相关方核实的状态、数字、权限或假设前提。'}
+};
+let pendingDispatch=null;
+function renderTemplates(key='general'){
+ const tpl=premiseTemplates[key]||premiseTemplates.general;
+ $('premiseTemplateSelect').value=tpl.key;
+ $('settingsTemplateSelect').value=tpl.key;
+ $('templatePreviewText').textContent=tpl.prompt;
+ $('transferPrompt').textContent=tpl.prompt;
+}
+async function loadPremiseTemplates(){
+ try{const r=await invoke('premise_templates');const map={};for(const t of (r.templates||[]))map[t.key]=t;if(Object.keys(map).length)premiseTemplates=map}catch(_){}
+ renderTemplates($('premiseTemplateSelect').value||'general');
+}
+function formatSeatBrief(sel){
+ return ['driver','worker'].map(id=>{const o=sel[id]||{};const label=id==='driver'?'驾驶位':'执行方';const name=(agentCatalog.find(a=>a.agent===o.agent)||{}).name||o.agent||'未选';return `${label}：${name}（模型 ${o.model||'默认'} / 强度 ${o.effort||'默认'}${o.account?' / 账号 '+o.account:''}）`}).join('；');
+}
+function updatePreviewStats(){
+ const text=$('premisePreviewText').value||'';
+ const hasUnverified=text.includes('待核');
+ $('previewWarning').hidden=!hasUnverified;
+ $('previewStats').textContent=`前提块共 ${text.length} 字${hasUnverified?' · 含待核项，请发送前核对':''}`;
+}
+function openPreviewModal(mode, previewResult, dispatchPayload){
+ pendingDispatch={mode, ...dispatchPayload};
+ $('previewTitle').textContent=mode==='resume'?'换席位 / 续聊前预览 · 整包重发前提块':'派问前预览 · 核对完整前提块';
+ $('previewMeta').textContent=`题目：${previewResult.topic||dispatchPayload.topic||''} ｜ ${formatSeatBrief(dispatchPayload.seatOptions||{})}`;
+ $('previewPrivacy').hidden=mode==='resume'||selectedBackgrounds().length===0;
+ $('premisePreviewText').value=previewResult.premise||'';
+ updatePreviewStats();
+ $('premisePreviewModal').hidden=false;
+ $('premisePreviewText').focus();
+}
+function closePreviewModal(){
+ pendingDispatch=null;
+ $('premisePreviewModal').hidden=true;
+}
 const displayTime=x=>{const t=new Date(x);return isNaN(t)?x:t.toLocaleString('zh-CN',{hour12:false})};
 function toast(text){$('message').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('message').textContent='',3500)}
 async function invoke(name,...args){const result=await api[name](...args);if(!result.ok){const error=Error(result.error||'操作未能完成');error.detail=result.detail||'';throw error}return result}
 function showError(error){$('error').textContent=String(error.message||error);$('errorDetails').hidden=!error.detail;$('errorDetailText').textContent=error.detail||''}
-function controls(){const running=!!active;for(const id of ['driver','worker','topic','rounds','roundMode','material','addMaterials','clearMaterials','addAttachments','clearAttachments','saveSettings','root','proxy','new','driverModel','workerModel','driverModelCustom','workerModelCustom','driverEffort','workerEffort','customAgentName','customAgentCommand','addCustomAgent','driverAccount','workerAccount','accountAgent','accountName','addAccount'])$(id).disabled=running||busy;$('redetect').disabled=!api||running||busy||detecting;$('redetect').textContent=detecting?'检测中…':'重新检测';const guide=$('guideDetect');if(guide){guide.disabled=!api||running||busy||detecting;guide.textContent=detecting?'检测中…':'重新检测'}$('start').textContent=running?'停止当前讨论':busy?'正在启动…':'开始讨论';$('start').className=running?'danger':'primary';$('start').disabled=busy||(!running&&(!ready||!materialValid));$('sameAgent').hidden=!ready||$('driver').value!==$('worker').value;updateInputWarnings();for(const checkbox of $('backgroundChoices').querySelectorAll('input'))checkbox.disabled=running||busy;for(const id of ['driver','worker']){const {embedded,efforts}=effortState(id);$(id+'Effort').disabled=running||busy||embedded||!efforts.length;if(seatAgent(id).model===false){$(id+'Model').disabled=true;$(id+'ModelCustom').disabled=true}}for(const b of [...$('customAgentList').querySelectorAll('button'),...$('accountList').querySelectorAll('button')])b.disabled=running||busy}
+function controls(){const running=!!active;for(const id of ['driver','worker','topic','rounds','roundMode','material','addMaterials','clearMaterials','addAttachments','clearAttachments','saveSettings','root','proxy','new','driverModel','workerModel','driverModelCustom','workerModelCustom','driverEffort','workerEffort','customAgentName','customAgentCommand','addCustomAgent','driverAccount','workerAccount','accountAgent','accountName','addAccount','premiseDraft','formatPremiseDraft','importPremiseFile','clearPremiseDraft','confirmDispatch'])$(id).disabled=running||busy;$('redetect').disabled=!api||running||busy||detecting;$('redetect').textContent=detecting?'检测中…':'重新检测';const guide=$('guideDetect');if(guide){guide.disabled=!api||running||busy||detecting;guide.textContent=detecting?'检测中…':'重新检测'}$('start').textContent=running?'停止当前讨论':busy?'正在启动…':'开始讨论';$('start').className=running?'danger':'primary';$('start').disabled=busy||(!running&&(!ready||!materialValid));$('sameAgent').hidden=!ready||$('driver').value!==$('worker').value;updateInputWarnings();for(const checkbox of $('backgroundChoices').querySelectorAll('input'))checkbox.disabled=running||busy;for(const id of ['driver','worker']){const {embedded,efforts}=effortState(id);$(id+'Effort').disabled=running||busy||embedded||!efforts.length;if(seatAgent(id).model===false){$(id+'Model').disabled=true;$(id+'ModelCustom').disabled=true}}for(const b of [...$('customAgentList').querySelectorAll('button'),...$('accountList').querySelectorAll('button')])b.disabled=running||busy}
 function inline(s){
  const protectedParts=[];
  const hold=html=>{const token='\u0000'+protectedParts.length+'\u0000';protectedParts.push(html);return token};
@@ -139,26 +200,41 @@ function markdown(text){
 function render(){
  $('seatHistory').hidden=!data||!data.seat_options;
  $('seatHistory').textContent=data&&data.seat_options?['driver','worker'].map((id)=>{const o=data.seat_options[id];return o?`${id==='driver'?'驾驶位':'执行方'}：${o.name||o.agent} · 模型 ${o.model||'助手默认'} · 强度 ${o.effort||'助手默认'}${'account' in o?' · 账号 '+(o.account||'默认（系统登录）'):''}`:''}).join('；'):'';
- $('processTab').setAttribute('aria-selected',view==='process');$('conclusionTab').setAttribute('aria-selected',view==='conclusion');
+ $('processTab').setAttribute('aria-selected',view==='process');$('premiseTab').setAttribute('aria-selected',view==='premise');$('conclusionTab').setAttribute('aria-selected',view==='conclusion');
  $('status').textContent=data?data.status+' · '+roundDescription(data):'准备就绪';
  if(data&&data.active&&data.progress){const p=data.progress,seconds=Math.max(0,Math.floor((Date.now()-new Date(p.started).getTime())/1000));$('status').textContent=(data.round_mode==='auto'?`自动讨论 · 第 ${p.round} 轮`:`第 ${Math.min(p.round,p.total)}/${p.total} 轮`)+` · 正在等待「${p.seat}」思考 · 已用时 ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}
  if(data&&data.conclusion&&view==='conclusion')seenConclusions.add(selected);
+ $('premiseTab').textContent='前提块'+(data&&data.premise_archives&&data.premise_archives.length?` (${data.premise_archives.length+1})`:'');
  $('conclusionTab').textContent='结论'+(data&&data.conclusion&&!seenConclusions.has(selected)?' ●':'');
  const sig=JSON.stringify([selected,view,data]);if(sig===signature)return;signature=sig;
  const pane=$('content'), bottom=pane.scrollHeight-pane.scrollTop-pane.clientHeight<80, oldScroll=pane.scrollTop;
  const opens=[...pane.querySelectorAll('details[open]')].map(x=>x.dataset.key);
- if(!data&&!ready){pane.innerHTML='<div class="empty"><h2>先准备一位可用助手</h2><p>Codex CLI 是可在本机运行的编程与推理助手。<br>Antigravity CLI 是可在本机运行的智能助手。</p><p>请先安装其中至少一个，并在该工具内完成登录，再回到这里检测。</p><button class="primary" id="guideDetect">重新检测</button></div>';$('guideDetect').onclick=detect;controls();return}
- if(!data){pane.innerHTML='<div class="empty"><div class="symbol">◎</div>写下题目，开启一场有来有回的讨论。<br><small>每次发言先看摘要，原文随时展开。</small></div>';return}
+ if(!data&&!ready){pane.innerHTML='<div class="empty"><h2>先准备一位可用助手</h2><p>请先在本机安装至少一个受支持的助手 CLI（如 Codex、Antigravity、Claude Code 等），并在该工具内完成登录，再回到这里检测。</p><p>也可在右上角「设置」中添加自定义助手命令模板。</p><button class="primary" id="guideDetect">重新检测</button></div>';$('guideDetect').onclick=detect;controls();return}
+ if(!data){pane.innerHTML='<div class="empty"><div class="symbol">◎</div>写下题目，开启一场有来有回的讨论。<br><small>每次派问前预览完整前提块，确认后再发；每次发言先看摘要，原文随时展开。</small></div>';return}
  if(view==='conclusion'){
-  pane.innerHTML=data.conclusion?'<div class="conclusion"><div class="exports">'+(!data.active&&!data.error&&(data.status==='已完成'||data.status==='已达轮次上限，未完全达成一致')?'<button id="splitActions">拆成行动清单</button>':'')+'<button id="copy">复制结论</button><button id="export">导出结论</button></div>'+markdown(data.conclusion)+'<div id="actions" class="actions"></div></div>':'<div class="empty"><div class="symbol">◇</div>结论还未产生<br><small>可以先在「对话过程」查看讨论进展。</small></div>';
-  if(data.conclusion){renderActions();$('copy').onclick=copyConclusion;$('export').onclick=async()=>{try{const r=await invoke('export_conclusion',selected);if(!r.cancelled)toast('结论已导出')}catch(e){showError(e)}}}
+  pane.innerHTML=data.conclusion?'<div class="conclusion"><div class="exports">'+(!data.active&&!data.error&&(data.status==='已完成'||data.status==='已达轮次上限，未完全达成一致')?'<button id="splitActions">拆成行动清单</button>':'')+(!data.active&&ready?'<button id="resumeFromConclusion">换席位续聊</button>':'')+'<button id="copy">复制结论</button><button id="export">导出结论</button></div>'+markdown(data.conclusion)+'<div id="actions" class="actions"></div></div>':'<div class="empty"><div class="symbol">◇</div>结论还未产生<br><small>可以先在「对话过程」或「前提块」查看讨论进展。</small></div>';
+  if(data.conclusion){renderActions();$('copy').onclick=copyConclusion;$('export').onclick=async()=>{try{const r=await invoke('export_conclusion',selected);if(!r.cancelled)toast('结论已导出')}catch(e){showError(e)}};if($('resumeFromConclusion'))$('resumeFromConclusion').onclick=openResumePreview}
+ }else if(view==='premise'){
+  const archives=data.premise_archives||[];
+  const seatHist=data.seat_history||[];
+  const hasPremise=!!(data.premise&&data.premise.trim());
+  const actionsBar=(!data.active&&ready?'<button id="resumeWithSeats" class="primary">用当前席位续聊</button>':'')+(hasPremise?'<button id="newWithPremise">带此前提开新讨论</button><button id="copyPremise">复制前提块</button>':'');
+  const currentHtml=hasPremise?`<div class="premise-card"><div class="exports">${actionsBar}</div>${markdown(data.premise)}</div>`:`<div class="premise-card"><div class="exports">${actionsBar}</div><p class="muted">这是一场旧版（v1.5 及之前）讨论，尚未生成独立 premise.md 文件。点击「用当前席位续聊」时将自动从原总结卡升级为 7 栏前提块并整包重发。</p></div>`;
+  const seatHtml=seatHist.length>1?`<div class="archive-list"><h3>席位变更记录</h3>${seatHist.map((s,i)=>`<div class="muted">${i+1}. ${esc(displayTime(s.ts))} · ${s.action==='resume'?'换席位/续聊':'发起'} · 驾驶位 ${esc(s.driver)} / 执行方 ${esc(s.worker)}</div>`).join('')}</div>`:'';
+  const archiveHtml=archives.length?`<div class="archive-list"><h3>历史前提块归档（共 ${archives.length} 版可追溯）</h3>${archives.slice().reverse().map(a=>`<details class="round" data-key="archive-${a.version}"><summary>归档 v${a.version}${a.round?' · 第 '+a.round+' 轮':''}${a.speaker?' · '+esc(a.speaker):''}${a.reason?' · '+esc(a.reason):''}${a.ts?' · '+esc(displayTime(a.ts)):''}</summary><div class="raw">${esc(a.text)}</div></details>`).join('')}</div>`:'<div class="archive-list"><p class="muted">暂无历史归档（每轮结果更新前提块时将自动归档旧版）。</p></div>';
+  pane.innerHTML=currentHtml+seatHtml+archiveHtml;
+  if($('copyPremise'))$('copyPremise').onclick=()=>copyText(data.premise,'前提块已复制');
+  if($('resumeWithSeats'))$('resumeWithSeats').onclick=openResumePreview;
+  if($('newWithPremise'))$('newWithPremise').onclick=()=>{const carried=data.premise;selected=null;data=null;signature='';view='process';resetInputs();$('premiseDraft').value=carried;$('premisePanel').open=true;$('premiseDraftStatus').textContent='已带入上一桌前提块，请填写新题目并选择席位，点击开始后可预览确认。';$('topic').value='';$('error').textContent='';render();$('topic').focus()};
  }else{
   pane.innerHTML=data.cards.map((c,i)=>{
-   if(c.kind==='round')return `<details class="round" data-key="round-${i}"><summary>本轮总结${c.changes?' · '+esc(c.changes):' · 待确认条目'}${c.warning?' · 可能在空转':''}</summary><div class="raw">${esc(c.text)}</div>${c.warning?'<div class="warning">连续两次本轮总结中未定事项没有减少，也没有新增已定事项。</div>':''}</details>`;
+   if(c.kind==='round')return `<details class="round" data-key="round-${i}"><summary>${c.is_premise?'本轮前提块更新':'本轮总结'}${c.changes?' · '+esc(c.changes):' · 待确认条目'}${c.warning?' · 可能在空转':''}</summary><div class="raw">${esc(c.text)}</div>${c.warning?'<div class="warning">连续两次本轮总结中未定事项没有减少，也没有新增已定事项。</div>':''}</details>`;
    if(c.kind==='notice'){const problem=/失败|重试|错误|异常|超时/.test(c.text);return `<details class="${problem?'notice':'round'}" data-key="notice-${i}" ${problem?'open':''}><summary>${problem?'讨论遇到问题':'系统记录'} · 查看记录</summary><div class="raw">${esc(c.text)}</div></details>`}
    return `<article class="speech ${c.speaker.endsWith('（执行方）')?'worker':''}"><div class="speech-head"><strong>${esc(c.speaker)}</strong><span>${esc(displayTime(c.time))} · ${c.chars} 字 · ${c.seconds===null?'耗时未记录':c.seconds.toFixed(1)+' 秒'}</span></div><div class="summary">${esc(c.summary)}</div><details data-key="speech-${i}"><summary>看原文</summary><div class="raw">${esc(c.text)}</div></details></article>`;
-  }).join('')+(data.thinking?'<div class="thinking">正在等待本次发言…</div>':'')+(!data.cards.length&&!data.active?'<div class="empty">'+(data.active?'正在准备讨论…':'这场讨论还没有发言。')+'</div>':'')+(data.conclusion?'<button class="primary" id="viewConclusion">查看最终结论 →</button>':'')+(data.error?'<details class="notice" open><summary>错误摘要</summary><div class="raw">'+esc(data.diagnostics||data.error)+'</div><p>未登录 / 代理不通 / 额度不足，请对照运行详情</p>'+(data.proxy_required?'<button id="fillProxy">去填代理</button>':'')+'<button id="retryTopic">以此题目重新开始</button></details>':'');
+  }).join('')+(data.thinking?'<div class="thinking">正在等待本次发言…</div>':'')+(!data.cards.length&&!data.active?'<div class="empty">'+(data.active?'正在准备讨论…':'这场讨论还没有发言。')+'</div>':'')+'<div class="premise-actions">'+(data.conclusion?'<button class="primary" id="viewConclusion">查看最终结论 →</button>':'')+(!data.active&&data.premise?'<button id="viewPremiseBtn">查看前提块</button>':'')+(!data.active&&ready&&data.cards.length?'<button id="resumeFromProcess">换席位续聊</button>':'')+'</div>'+(data.error?'<details class="notice" open><summary>错误摘要</summary><div class="raw">'+esc(data.diagnostics||data.error)+'</div><p>未登录 / 代理不通 / 额度不足，请对照运行详情</p>'+(data.proxy_required?'<button id="fillProxy">去填代理</button>':'')+'<button id="retryTopic">以此题目重新开始</button></details>':'');
   if($('viewConclusion'))$('viewConclusion').onclick=()=>{view='conclusion';render()};
+  if($('viewPremiseBtn'))$('viewPremiseBtn').onclick=()=>{view='premise';render()};
+  if($('resumeFromProcess'))$('resumeFromProcess').onclick=openResumePreview;
   if($('fillProxy'))$('fillProxy').onclick=()=>{$('settings').hidden=false;$('settingsToggle').setAttribute('aria-expanded','true');$('settings').scrollIntoView({block:'start',behavior:'smooth'});$('proxy').focus()};
   if($('retryTopic'))$('retryTopic').onclick=()=>{const topic=data.topic;selected=null;data=null;signature='';view='process';$('topic').value=topic;$('error').textContent='';render();$('topic').focus()};
  }
@@ -180,14 +256,48 @@ async function detect(){if(detecting)return;detecting=true;controls();try{const 
  $('settingsInfo').textContent=r.agents.map(a=>`${a.agent}：${a.path||a.error}`).join('\n');controls();
  signature='';render();
  }catch(e){showError(e)}finally{detecting=false;controls()}}
-$('start').onclick=async()=>{busy=true;controls();$('error').textContent='';try{if(active){await invoke('stop')}else{if(!await validateMaterial())return;if(mediaWarningNeeded()&&!window.confirm('Codex 看不了视频/音频，只能知道文件存在。仍要开始讨论吗？'))return;const r=await invoke('start',$('driver').value,$('worker').value,$('topic').value,$('roundMode').value==='auto'?10:Number($('rounds').value),$('roundMode').value,selectedBackgrounds(),$('material').value,materialFiles,mediaFiles.map(f=>f.path),seatSelections());selected=r.table;view='process';signature=''}await refresh()}catch(e){showError(e)}finally{busy=false;controls()}};
+async function openResumePreview(){
+ if(!selected||active||busy)return;
+ busy=true;controls();$('error').textContent='';
+ try{
+  const preview=await invoke('preview_premise','','',null,'',null,selected);
+  openPreviewModal('resume',preview,{
+   table:selected,
+   driver:$('driver').value,
+   worker:$('worker').value,
+   rounds:$('roundMode').value==='auto'?10:Number($('rounds').value),
+   roundMode:$('roundMode').value,
+   seatOptions:seatSelections()
+  });
+ }catch(e){showError(e)}finally{busy=false;controls()}
+}
+$('start').onclick=async()=>{busy=true;controls();$('error').textContent='';try{if(active){await invoke('stop');await refresh()}else{if(!await validateMaterial())return;if(mediaWarningNeeded()&&!window.confirm('Codex 看不了视频/音频，只能知道文件存在。仍要开始讨论吗？'))return;const preview=await invoke('preview_premise',$('topic').value,$('premiseDraft').value,selectedBackgrounds(),$('material').value,materialFiles,null);openPreviewModal('start',preview,{driver:$('driver').value,worker:$('worker').value,topic:$('topic').value,rounds:$('roundMode').value==='auto'?10:Number($('rounds').value),roundMode:$('roundMode').value,backgrounds:selectedBackgrounds(),material:$('material').value,materialFiles:[...materialFiles],attachments:mediaFiles.map(f=>f.path),seatOptions:seatSelections()})}}catch(e){showError(e)}finally{busy=false;controls()}};
+$('confirmDispatch').onclick=async()=>{
+ if(!pendingDispatch)return;
+ const job=pendingDispatch;
+ const confirmedPremise=$('premisePreviewText').value;
+ busy=true;controls();$('error').textContent='';
+ try{
+  let r;
+  if(job.mode==='resume'){
+   r=await invoke('resume_table',job.table,job.driver,job.worker,job.rounds,job.roundMode,job.seatOptions,confirmedPremise);
+  }else{
+   r=await invoke('start',job.driver,job.worker,job.topic,job.rounds,job.roundMode,job.backgrounds,job.material,job.materialFiles,job.attachments,job.seatOptions,confirmedPremise);
+  }
+  closePreviewModal();
+  selected=r.table;view='process';signature='';
+  await refresh();
+ }catch(e){showError(e)}finally{busy=false;controls()}
+};
+$('cancelDispatch').onclick=closePreviewModal;
+$('premisePreviewText').oninput=updatePreviewStats;
 $('settingsToggle').onclick=()=>{const panel=$('settings');panel.hidden=!panel.hidden;$('settingsToggle').setAttribute('aria-expanded',!panel.hidden);if(!panel.hidden)panel.scrollIntoView({block:'start',behavior:'smooth'})};
 $('roundMode').onchange=()=>{$('rounds').hidden=$('roundMode').value==='auto'};
 $('redetect').onclick=detect;
 for(const id of ['driver','worker']){$(id).onchange=()=>{renderSeatOptions(id);controls()};$(id+'Model').onchange=()=>{renderModelEffort(id);rememberSeat(id);controls()};$(id+'ModelCustom').oninput=()=>rememberSeat(id);$(id+'Effort').onchange=()=>rememberSeat(id);$(id+'Account').onchange=()=>rememberSeat(id)}
 $('topic').onkeydown=event=>{if(event.ctrlKey&&event.key==='Enter'&&!$('start').disabled&&!active){event.preventDefault();$('start').click()}};
-$('new').onclick=()=>{selected=null;data=null;signature='';view='process';$('topic').value='';resetInputs();$('error').textContent='';render();$('topic').focus()};
-$('processTab').onclick=()=>{view='process';render()};$('conclusionTab').onclick=()=>{view='conclusion';render()};
+$('new').onclick=()=>{closePreviewModal();selected=null;data=null;signature='';view='process';$('topic').value='';resetInputs();$('error').textContent='';render();$('topic').focus()};
+$('processTab').onclick=()=>{view='process';render()};$('premiseTab').onclick=()=>{view='premise';render()};$('conclusionTab').onclick=()=>{view='conclusion';render()};
 $('saveSettings').onclick=async()=>{try{await invoke('settings',$('root').value,$('proxy').value);selected=null;data=null;await refresh();toast('设置已保存')}catch(e){showError(e)}};
 
 function roundDescription(d){return d.round_mode==='auto'?`自动（聊到一致为止） · 实际 ${d.rounds??'?'} 轮`:`手动上限 ${d.max_rounds??3} 轮 · 实际 ${d.rounds??'?'} 轮`}
@@ -211,11 +321,19 @@ async function loadCustomAgents(){const r=await invoke('custom_agents');$('custo
 $('addCustomAgent').onclick=async()=>{try{await invoke('save_custom_agent',$('customAgentName').value,$('customAgentCommand').value);$('customAgentName').value='';$('customAgentCommand').value='';await loadCustomAgents();await detect()}catch(e){showError(e)}};
 async function loadBackgrounds(){const selectedIds=new Set(selectedBackgrounds());backgrounds=(await invoke('backgrounds')).backgrounds;$('backgroundChoices').innerHTML=backgrounds.map(b=>`<label class="check"><input type="checkbox" value="${esc(b.id)}" ${selectedIds.has(b.id)?'checked':''}>${esc(b.name)}</label>`).join('');$('backgroundList').innerHTML=backgrounds.map(b=>`<div class="background-row"><span>${esc(b.name)}</span><button data-edit="${esc(b.id)}">编辑</button><button data-delete="${esc(b.id)}">删除</button></div>`).join('');for(const n of $('backgroundChoices').querySelectorAll('input'))n.onchange=updateInputWarnings;for(const n of $('backgroundList').querySelectorAll('[data-edit]'))n.onclick=()=>editBackground(backgrounds.find(b=>b.id===n.dataset.edit));for(const n of $('backgroundList').querySelectorAll('[data-delete]'))n.onclick=async()=>{if(!window.confirm('删除这份背景？'))return;try{await invoke('delete_background',n.dataset.delete);await loadBackgrounds()}catch(e){showError(e)}};controls()}
 function editBackground(b){backgroundId=b?b.id:null;$('backgroundName').value=b?b.name:'';$('backgroundContent').value=b?b.content:'';$('backgroundEditor').hidden=false;$('backgroundContent').focus()}
-function resetInputs(){materialFiles=[];mediaFiles=[];$('material').value='';$('attachmentInfo').textContent='';for(const n of $('backgroundChoices').querySelectorAll('input'))n.checked=false;validateMaterial();updateInputWarnings()}
+function resetInputs(){materialFiles=[];mediaFiles=[];$('material').value='';$('attachmentInfo').textContent='';$('premiseDraft').value='';$('premiseDraftStatus').textContent='未填底稿时，开始前将自动生成 7 栏前提块初稿供你预览核对。';for(const n of $('backgroundChoices').querySelectorAll('input'))n.checked=false;validateMaterial();updateInputWarnings()}
 $('newBackground').onclick=()=>editBackground(null);$('pasteBackground').onclick=()=>editBackground(null);$('cancelBackground').onclick=()=>{$('backgroundEditor').hidden=true};
 $('saveBackground').onclick=async()=>{try{await invoke('save_background',backgroundId,$('backgroundName').value,$('backgroundContent').value);$('backgroundEditor').hidden=true;await loadBackgrounds()}catch(e){showError(e)}};
 $('importBackground').onclick=async()=>{try{const r=await invoke('import_background');if(!r.cancelled)await loadBackgrounds()}catch(e){showError(e)}};
 $('copyPrompt').onclick=()=>copyText($('transferPrompt').textContent,'搬运提示词已复制');
+$('premiseTemplateSelect').onchange=()=>renderTemplates($('premiseTemplateSelect').value);
+$('settingsTemplateSelect').onchange=()=>renderTemplates($('settingsTemplateSelect').value);
+$('copyTplGeneral').onclick=()=>{renderTemplates('general');copyText(premiseTemplates.general.prompt,'已复制「通用 / 私密」搬运提示词')};
+$('copyTplFinance').onclick=()=>{renderTemplates('finance');copyText(premiseTemplates.finance.prompt,'已复制「财务」搬运提示词')};
+$('copyTplWork').onclick=()=>{renderTemplates('work');copyText(premiseTemplates.work.prompt,'已复制「工作」搬运提示词')};
+$('formatPremiseDraft').onclick=async()=>{try{const r=await invoke('format_premise',$('premiseDraft').value);$('premiseDraft').value=r.premise;$('premiseDraftStatus').textContent=`已整理为前提块初稿：${r.stats.sections_filled}/${r.stats.sections_total} 栏有内容 · 含 ${r.stats.unverified_count} 条待核项`;toast('已整理为前提块初稿')}catch(e){showError(e)}};
+$('importPremiseFile').onclick=async()=>{try{const r=await invoke('import_premise_file');if(!r.cancelled){$('premiseDraft').value=r.premise;$('premiseDraftStatus').textContent=`已导入 ${r.filename} 为前提块初稿：${r.stats.sections_filled}/${r.stats.sections_total} 栏有内容 · 含 ${r.stats.unverified_count} 条待核项`;toast('前提文件已导入为初稿')}}catch(e){showError(e)}};
+$('clearPremiseDraft').onclick=()=>{$('premiseDraft').value='';$('premiseDraftStatus').textContent='已清空底稿，开始前将自动生成 7 栏前提块初稿供你预览核对。'};
 $('material').oninput=()=>{materialValid=false;controls();validateMaterial()};
 $('addMaterials').onclick=async()=>{try{const r=await invoke('choose_materials');materialFiles=[...new Set([...materialFiles,...r.paths])];await validateMaterial()}catch(e){showError(e)}};
 $('clearMaterials').onclick=()=>{materialFiles=[];validateMaterial()};
@@ -226,7 +344,8 @@ async function copyText(text,message){try{if(navigator.clipboard&&window.isSecur
 function renderActions(){const items=data.actions||[];$('actions').innerHTML=items.length?'<h2>行动清单</h2>'+items.map((a,i)=>`<label class="check"><input type="checkbox" data-action="${i}" ${a.done?'checked':''}>${esc(a.text)}</label>`).join(''):'';const split=$('splitActions');if(split){split.disabled=!!data.actions_busy;split.textContent=data.actions_busy?'正在拆分…':items.length?'重新拆分行动清单':'拆成行动清单';split.onclick=async()=>{if(items.length&&!window.confirm('重新拆分将覆盖现有清单及完成状态，继续吗？'))return;const name=selected;split.disabled=true;try{await invoke('split_actions',name,items.length>0);await refresh()}catch(e){showError(e)}finally{split.disabled=false}}}for(const box of $('actions').querySelectorAll('input'))box.onchange=async()=>{const name=selected;box.disabled=true;try{await invoke('set_action',name,Number(box.dataset.action),box.checked);await refresh()}catch(e){showError(e);box.checked=!box.checked}finally{box.disabled=false}}}
 
 let polling=false;
-window.addEventListener('pywebviewready',async()=>{api=window.pywebview.api;try{const config=await invoke('configuration');$('root').value=config.root;$('proxy').value=config.proxy}catch(e){showError(e)}await loadAccounts();await loadCustomAgents();await loadBackgrounds();await detect();await refresh().catch(showError);setInterval(async()=>{if(polling)return;polling=true;try{await refresh()}catch(e){showError(e)}finally{polling=false}},1000)});
+window.addEventListener('pywebviewready',async()=>{api=window.pywebview.api;try{const config=await invoke('configuration');$('root').value=config.root;$('proxy').value=config.proxy}catch(e){showError(e)}await loadPremiseTemplates();await loadAccounts();await loadCustomAgents();await loadBackgrounds();await detect();await refresh().catch(showError);setInterval(async()=>{if(polling)return;polling=true;try{await refresh()}catch(e){showError(e)}finally{polling=false}},1000)});
+renderTemplates('general');
 render();
 </script>
 </body>
